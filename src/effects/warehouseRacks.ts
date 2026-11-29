@@ -4,18 +4,16 @@ import { Application, Assets, Sprite, Texture } from 'pixi.js'
 // (тот же подход, что и с машинами в carAnimation.ts)
 import rack01 from '../assets/racks/rack01.png'
 import rack02 from '../assets/racks/rack02.png'
-import rack03 from '../assets/racks/rack03.png'
+import rack15 from '../assets/racks/rack13.png'
 import rack04 from '../assets/racks/rack04.png'
-import rack05 from '../assets/racks/rack05.png'
-import rack06 from '../assets/racks/rack06.png'
-import rack07 from '../assets/racks/rack01.png'
-import rack08 from '../assets/racks/rack02.png'
-import rack09 from '../assets/racks/rack03.png'
-import rack10 from '../assets/racks/rack04.png'
-import rack11 from '../assets/racks/rack05.png'
-import rack12 from '../assets/racks/rack06.png'
-import rack13 from '../assets/racks/rack07.png'
-import rack14 from '../assets/racks/rack08.png'
+import rack05 from '../assets/racks/rack03.png'
+import rack06 from '../assets/racks/rack05.png'
+import rack07 from '../assets/racks/rack06.png'
+import rack08 from '../assets/racks/rack08.png'
+import rack09 from '../assets/racks/rack09.png'
+import rack10 from '../assets/racks/rack10.png'
+import rack11 from '../assets/racks/rack11.png'
+import rack12 from '../assets/racks/rack12.png'
 
 
 /**
@@ -48,7 +46,34 @@ export interface WarehouseRackConfig {
  * Двигай стеллаж через x / y, меняй размер через width, слой — через z.
  */
 export const warehouseRackLayout: WarehouseRackConfig[] = [
-  { url: rack14, x: 0.75, y: 0.3, width: 0.65, z: 100},
+  // зона с ричтриками
+  { url: rack01, x: 0.53, y: 0.9, width: 0.1, z: 100},
+  { url: rack01, x: 0.475, y: 0.885, width: 0.1, z: 95},
+  { url: rack01, x: 0.425, y: 0.87, width: 0.1, z: 90},
+  { url: rack01, x: 0.35, y: 0.885, width: 0.1, z: 90},
+  { url: rack01, x: 0.4, y: 0.8965, width: 0.1, z: 100},
+  { url: rack15, x: 0.56, y: 0.796, width: 0.1, z: 90},
+
+  // зона распределения товара
+  { url: rack04, x: 0.36, y: 0.84, width: 0.07, z: 80},
+  { url: rack05, x: 0.1, y: 0.84, width: 0.08, z: 100},
+  { url: rack06, x: 0.15, y: 0.833, width: 0.07, z: 95},
+  { url: rack07, x: 0.2, y: 0.823, width: 0.07, z: 90},
+  { url: rack07, x: 0.25, y: 0.811, width: 0.07, z: 85},
+  { url: rack10, x: 0.32, y: 0.85, width: 0.057, z: 85},
+  { url: rack11, x: 0.28, y: 0.86, width: 0.057, z: 90},
+  { url: rack10, x: 0.24, y: 0.872, width: 0.057, z: 95},
+  { url: rack12, x: 0.2, y: 0.88, width: 0.057, z: 100},
+
+  // зона пустых паллет
+  { url: rack08, x: 0.125, y: 0.445, width: 0.13, z: 85},
+  { url: rack09, x: 0.075, y: 0.42, width: 0.10, z: 80},
+
+  // расположение рохоль на складе
+  { url: rack02, x: 0.075, y: 0.468, width: 0.06, z: 95},
+  { url: rack02, x: 0.048, y: 0.476, width: 0.06, z: 95},
+
+  // зона пикинеров
 ]
 
 interface RackSprite {

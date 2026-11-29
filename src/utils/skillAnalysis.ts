@@ -57,3 +57,26 @@ export function getRegimeBalance(state: AppState = getState()): AxisBalance {
 export function getBusinessBalance(state: AppState = getState()): AxisBalance {
   return collectBalance(state, BUSINESS_SKILLS)
 }
+
+/** Итоговый курс компании для концовки */
+export type EndingCourse = 'light' | 'dark' | 'mixed'
+
+/**
+ * Определяет итоговый курс по всем сделанным выборам веток:
+ * все мягкие — light, все жёсткие — dark, вперемешку — mixed.
+ */
+export function getEndingCourse(state: AppState = getState()): EndingCourse {
+  const paths = Object.values(state.branchChoices)
+  if (paths.length === 0) return 'mixed'
+
+  let light = 0
+  let hard = 0
+  for (const path of paths) {
+    if (isLightPath(path)) light++
+    else hard++
+  }
+
+  if (hard === 0) return 'light'
+  if (light === 0) return 'dark'
+  return 'mixed'
+}

@@ -177,6 +177,10 @@ export interface AppState {
   branchChoices: SkillBranchChoices
   /** Гейты разветвлений (уровни 3/5/7/9/10), по которым анализ уже показан */
   analysisShown: number[]
+  /** Доступна ли концовка: открывается после финального анализа развилок */
+  endingAvailable: boolean
+  /** Показано ли пояснение И.О. о концовке (однократная подсказка) */
+  endingHintSeen: boolean
   /** Последний выданный уровень игрока (для лутбоксов) */
   lastPlayerLevel: number
   /** Последний уровень, за который выдана награда (для системы наград за уровень) */
@@ -593,6 +597,8 @@ function loadState(): AppState {
         skills: skillsState,
         branchChoices: branchChoicesState,
         analysisShown: parsed.analysisShown ?? [],
+        endingAvailable: parsed.endingAvailable ?? false,
+        endingHintSeen: parsed.endingHintSeen ?? false,
         lastPlayerLevel: parsed.lastPlayerLevel ?? 1,
         // Старые сейвы без поля: стартуем с текущего уровня, чтобы не выдавать
         // награды за уже пройденные уровни после обновления
@@ -646,6 +652,8 @@ function loadState(): AppState {
       skills: oldData.skills || { ...DEFAULT_SKILLS },
       branchChoices: {},
       analysisShown: [],
+      endingAvailable: false,
+      endingHintSeen: false,
       lastPlayerLevel: 1,
       lastRewardedLevel: 1,
       news: [],
@@ -694,6 +702,8 @@ function createDefaultState(): AppState {
     skills: { ...DEFAULT_SKILLS },
     branchChoices: { ...DEFAULT_BRANCH_CHOICES },
     analysisShown: [],
+    endingAvailable: false,
+    endingHintSeen: false,
     lastPlayerLevel: 1,
     lastRewardedLevel: 1,
     news: [],

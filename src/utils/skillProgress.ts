@@ -85,6 +85,23 @@ export function markAnalysisShown(tier: number): void {
   updateState({ analysisShown: [...state.analysisShown, tier] })
 }
 
+/** Доступна ли концовка (после прохождения финального анализа развилок) */
+export function isEndingAvailable(state: AppState = getState()): boolean {
+  return state.endingAvailable
+}
+
+/** Открывает доступ к концовке */
+export function markEndingAvailable(): void {
+  if (getState().endingAvailable) return
+  updateState({ endingAvailable: true })
+}
+
+/** Помечает пояснение И.О. о концовке показанным */
+export function markEndingHintSeen(): void {
+  if (getState().endingHintSeen) return
+  updateState({ endingHintSeen: true })
+}
+
 /** Финальный ли это гейт (последний анализ — концовка игры) */
 export function isFinalTier(tier: number): boolean {
   return tier === FINAL_GATE_TIER

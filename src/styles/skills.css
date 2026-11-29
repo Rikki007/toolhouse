@@ -745,7 +745,7 @@
 
 /* Хвостик пузыря в сторону портрета */
 .skill-analysis-speech::before {
-  content: '';
+  content: "";
   position: absolute;
   left: -7px;
   top: 24px;
@@ -980,6 +980,148 @@
   }
 }
 
+/* Кнопка «Показать результат» в финальном анализе */
+.skill-analysis-btn-result {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent-border);
+}
+
+@media (hover: hover) {
+  .skill-analysis-btn-result:hover {
+    background: var(--accent-bg);
+    transform: translateY(-1px);
+  }
+}
+
+/* ===== Концовка ===== */
+.skill-ending-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1200;
+  animation: fadeIn 0.2s ease;
+}
+
+.skill-ending-modal {
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+  animation: analysis-pop 0.35s ease;
+}
+
+.skill-ending-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skill-ending-title {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-h);
+}
+
+.skill-ending-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.skill-ending-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-h);
+}
+
+.skill-ending-actions {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  justify-content: center;
+}
+
+/* Кнопка «Показать результат» под сеткой отделов */
+.skills-ending-btn {
+  align-self: center;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+@media (hover: hover) {
+  .skills-ending-btn:hover {
+    background: var(--accent-border);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* ===== Пояснение И.О. о концовке ===== */
+.skill-ending-hint-modal {
+  background: var(--bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  animation: analysis-pop 0.35s ease;
+}
+
+.skill-ending-hint-portrait {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-border);
+  background: var(--code-bg);
+  margin-bottom: 6px;
+}
+
+.skill-ending-hint-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.skill-ending-hint-role {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.skill-ending-hint-text {
+  margin: 12px 0 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-h);
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 600px) {
   .skills-grid {
@@ -1021,5 +1163,18 @@
 
   .skill-analysis-actions {
     flex-direction: column;
+  }
+
+  .skill-ending-actions {
+    flex-direction: column;
+  }
+
+  .skill-ending-hint-modal {
+    padding: 20px 16px;
+  }
+
+  .skill-ending-hint-portrait {
+    width: 76px;
+    height: 76px;
   }
 }

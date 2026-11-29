@@ -4,6 +4,8 @@ import { BRANCH_GATES } from '../data/skillUnlocks.ts'
 import {
   TIER_ANALYSIS_TEXTS,
   FINALE_TEXT,
+  ENDING_TEXTS,
+  ENDING_HINT_TEXT,
   PATH_LABEL,
   AXIS_LABELS,
   REGIME_SPEECH,
@@ -11,11 +13,24 @@ import {
   isLightPath,
   type AxisSpeech,
 } from '../data/skillAnalysis.ts'
-import { chosenBranch, isFinalTier, markAnalysisShown, pendingAnalysisTier } from '../utils/skillProgress.ts'
-import { getRegimeBalance, getBusinessBalance, type AxisBalance } from '../utils/skillAnalysis.ts'
+import {
+  chosenBranch,
+  isFinalTier,
+  isEndingAvailable,
+  markAnalysisShown,
+  markEndingAvailable,
+  markEndingHintSeen,
+  pendingAnalysisTier,
+} from '../utils/skillProgress.ts'
+import {
+  getRegimeBalance,
+  getBusinessBalance,
+  getEndingCourse,
+  type AxisBalance,
+} from '../utils/skillAnalysis.ts'
 import { skillLevelImages, mastersImages } from '../assets/assetLoader.ts'
 import { createModal, type ModalHandle } from '../utils/modalFactory.ts'
-import { resetProgress, subscribe } from '../state/state.ts'
+import { getState, resetProgress, subscribe } from '../state/state.ts'
 import { playSound } from '../state/audioManager.ts'
 import { ACTING_MANAGER_PROFILE } from '../data/actingManager.ts'
 
@@ -121,13 +136,159 @@ function createAxisBlock(
 }
 
 /**
+ * Окно концовки: описание итога игры по курсу компании.
+ * Можно открыть из финального анализа или кнопкой в разделе отделов.
+ */
+export function openEndingModal(container: HTMLElement, onRestart?: () => void): ModalHandle {
+  playSound('message')
+
+  return createModal(container, {
+    overlayClass: 'skill-ending-overlay',
+    renderContent: (onClose) => {
+      const ending = ENDING_TEXTS[getEndingCourse()]
+
+      const modal = document.createElement('div')
+      modal.className = 'skill-ending-modal'
+
+      const header = document.createElement('div')
+      header.className = 'skill-ending-header'
+
+      const title = document.createElement('h3')
+      title.className = 'skill-ending-title'
+      title.textContent = ending.title
+      header.appendChild(title)
+
+      const closeBtn = document.createElement('button')
+      closeBtn.type = 'button'
+      closeBtn.className = 'skill-analysis-close'
+      closeBtn.textContent = '×'
+      closeBtn.addEventListener('click', () => {
+        playSound('click')
+        onClose()
+      })
+      header.appendChild(closeBtn)
+
+      modal.appendChild(header)
+
+      const body = document.createElement('div')
+      body.className = 'skill-ending-body'
+
+      const text = document.createElement('p')
+      text.className = 'skill-ending-text'
+      text.textContent = ending.body
+      body.appendChild(text)
+
+      modal.appendChild(body)
+
+      const actions = document.createElement('div')
+      actions.className = 'skill-ending-actions'
+
+      const okBtn = document.createElement('button')
+      okBtn.type = 'button'
+      okBtn.className = 'skill-analysis-btn skill-analysis-btn-primary'
+      okBtn.textContent = 'Закрыть'
+      okBtn.addEventListener('click', () => {
+        playSound('click')
+        onClose()
+      })
+      actions.appendChild(okBtn)
+
+      if (onRestart) {
+        const restartBtn = document.createElement('button')
+        restartBtn.type = 'button'
+        restartBtn.className = 'skill-analysis-btn skill-analysis-btn-restart'
+        restartBtn.textContent = 'Начать заново'
+        restartBtn.addEventListener('click', () => {
+          playSound('buy')
+          resetProgress()
+          onClose()
+          onRestart()
+        })
+        actions.appendChild(restartBtn)
+      }
+
+      modal.appendChild(actions)
+      return modal
+    },
+  })
+}
+
+/** Пояснение И.О. о том, что концовка открыта */
+function openEndingHintModal(container: HTMLElement): void {
+  playSound('message')
+
+  createModal(container, {
+    overlayClass: 'skill-analysis-overlay',
+    renderContent: (onClose) => {
+      const modal = document.createElement('div')
+      modal.className = 'skill-ending-hint-modal'
+
+      const portrait = document.createElement('img')
+      portrait.className = 'skill-ending-hint-portrait'
+      portrait.src = mastersImages['actingAva'] ?? ''
+      portrait.alt = ACTING_MANAGER_PROFILE.name
+      portrait.draggable = false
+      modal.appendChild(portrait)
+
+      const name = document.createElement('div')
+      name.className = 'skill-ending-hint-name'
+      name.textContent = ACTING_MANAGER_PROFILE.name
+      modal.appendChild(name)
+
+      const role = document.createElement('div')
+      role.className = 'skill-ending-hint-role'
+      role.textContent = ACTING_MANAGER_PROFILE.role
+      modal.appendChild(role)
+
+      const text = document.createElement('p')
+      text.className = 'skill-ending-hint-text'
+      text.textContent = ENDING_HINT_TEXT
+      modal.appendChild(text)
+
+      const okBtn = document.createElement('button')
+      okBtn.type = 'button'
+      okBtn.className = 'skill-analysis-btn skill-analysis-btn-primary'
+      okBtn.textContent = 'Понятно'
+      okBtn.addEventListener('click', () => {
+        playSound('click')
+        onClose()
+      })
+      modal.appendChild(okBtn)
+
+      return modal
+    },
+  })
+}
+
+/** Таймер отложенного показа пояснения И.О. */
+let endingHintTimer: number | null = null
+
+/** Показать пояснение И.О. через небольшую паузу (однократно) */
+function scheduleEndingHint(container: HTMLElement): void {
+  if (getState().endingHintSeen || endingHintTimer !== null) return
+
+  endingHintTimer = window.setTimeout(() => {
+    endingHintTimer = null
+    if (!isEndingAvailable() || getState().endingHintSeen) return
+    markEndingHintSeen()
+    openEndingHintModal(container)
+  }, 2500)
+}
+
+/** Внешние зависимости окна анализа (нужны для финальных кнопок) */
+interface AnalysisDeps {
+  container: HTMLElement
+  onRestart: () => void
+}
+
+/**
  * Окно анализа закрытого гейта разветвлений: И.О. докладывает обстановку
  * по двум осям и показывает, что выбрали отделы.
  */
 export function renderSkillAnalysisModal(
   tier: number,
   onClose: () => void,
-  onRestart?: () => void,
+  deps: AnalysisDeps,
 ): HTMLElement {
   const gate = BRANCH_GATES.find((item) => item.tier === tier)
   const text = TIER_ANALYSIS_TEXTS[tier]
@@ -280,21 +441,27 @@ export function renderSkillAnalysisModal(
   continueBtn.addEventListener('click', () => {
     playSound('click')
     onClose()
+
+    // Финальное окно: открываем концовку в отделах и поясняем это через паузу
+    if (isFinal) {
+      markEndingAvailable()
+      scheduleEndingHint(deps.container)
+    }
   })
   actions.appendChild(continueBtn)
 
-  if (isFinal && onRestart) {
-    const restartBtn = document.createElement('button')
-    restartBtn.type = 'button'
-    restartBtn.className = 'skill-analysis-btn skill-analysis-btn-restart'
-    restartBtn.textContent = 'Начать заново'
-    restartBtn.addEventListener('click', () => {
-      playSound('buy')
-      resetProgress()
-      onClose()
-      onRestart()
+  if (isFinal) {
+    const resultBtn = document.createElement('button')
+    resultBtn.type = 'button'
+    resultBtn.className = 'skill-analysis-btn skill-analysis-btn-result'
+    resultBtn.textContent = 'Показать результат'
+    resultBtn.addEventListener('click', () => {
+      playSound('click')
+      // Концовка открывается и запоминается — кнопка в отделах останется доступной
+      markEndingAvailable()
+      openEndingModal(deps.container, deps.onRestart)
     })
-    actions.appendChild(restartBtn)
+    actions.appendChild(resultBtn)
   }
 
   modal.appendChild(actions)
@@ -329,7 +496,7 @@ export function startSkillAnalysisWatcher(container: HTMLElement, onRestart: () 
     currentHandle = createModal(container, {
       overlayClass: 'skill-analysis-overlay',
       closeOnOverlayClick: false,
-      renderContent: (onClose) => renderSkillAnalysisModal(tier, onClose, onRestart),
+      renderContent: (onClose) => renderSkillAnalysisModal(tier, onClose, { container, onRestart }),
       onClose: () => {
         currentHandle = null
         check()
@@ -346,5 +513,9 @@ export function startSkillAnalysisWatcher(container: HTMLElement, onRestart: () 
     unsubscribe()
     currentHandle?.close()
     currentHandle = null
+    if (endingHintTimer !== null) {
+      window.clearTimeout(endingHintTimer)
+      endingHintTimer = null
+    }
   }
 }

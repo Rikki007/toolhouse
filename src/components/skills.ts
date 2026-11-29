@@ -2,11 +2,12 @@ import type { Skill, SkillLevel, SkillPath, BranchChoiceKey, SkillPlainLevel } f
 import type { AppState } from '../state/state.ts'
 import { skills, skillIcons } from '../data/skills.ts'
 import { updateStateWithIncome } from '../state/shiftsStore.ts'
-import { getState, subscribe } from '../state/state.ts'
+import { getState, resetProgress, subscribe } from '../state/state.ts'
 import { skillLevelImages, skillImages, initSkillsImages } from '../assets/assetLoader.ts'
-import { activeGate, isBranchTierChosen, isNodeUnlocked } from '../utils/skillProgress.ts'
+import { activeGate, isBranchTierChosen, isEndingAvailable, isNodeUnlocked } from '../utils/skillProgress.ts'
 import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import { playSound } from '../state/audioManager.ts'
+import { openEndingModal } from './skillAnalysis.ts'
 import { formatMoney } from '../utils/format.ts'
 import coinImage from '../assets/coin/1.png'
 
@@ -789,6 +790,23 @@ export function renderSkillsModal(): HTMLElement & { cleanup: () => void } {
   view.className = 'skills-view'
   wrapper.appendChild(view)
 
+  // Кнопка концовки — под сеткой отделов, видна после прохождения финала
+  const endingBtn = document.createElement('button')
+  endingBtn.type = 'button'
+  endingBtn.className = 'skills-ending-btn'
+  endingBtn.textContent = 'Показать результат'
+  endingBtn.style.display = 'none'
+  endingBtn.addEventListener('click', () => {
+    playSound('click')
+    const gameContainer =
+      (document.querySelector('.game-screen') as HTMLElement | null) ?? document.body
+    openEndingModal(gameContainer, () => {
+      resetProgress()
+      location.reload()
+    })
+  })
+  wrapper.appendChild(endingBtn)
+
   /** Cleanup-функция текущей карточки отдела — null, когда показана сетка */
   let cardCleanup: (() => void) | null = null
 
@@ -814,6 +832,7 @@ export function renderSkillsModal(): HTMLElement & { cleanup: () => void } {
   const unsubscribe = subscribe((state: AppState) => {
     levelBar.update(state)
     gateNotice.update(state)
+    endingBtn.style.display = isEndingAvailable(state) ? '' : 'none'
 
     // Обновляем индикаторы на карточках отделов
     const cards = view.querySelectorAll<HTMLElement>('.department-card')
