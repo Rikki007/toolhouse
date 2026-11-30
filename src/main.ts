@@ -39,9 +39,25 @@ let currentCleanup: (() => void) | null = null
 const initialSettings = getState().settings
 setTheme(initialSettings.theme)
 
-// ВРЕМЕННО: показ стартового прелоадера отключён для отладки игрового экрана
-// (расстановка стеллажей). Вернуть `let preloader = showPreloader(app)` после настройки.
-let preloader: HTMLElement
+// Показываем прелоадер при старте
+let preloader = showPreloader(app)
+
+/** Момент показа стартового прелоадера — чтобы выдержать минимальную длительность */
+const preloaderShownAt = Date.now()
+
+/**
+ * Дожидается, пока стартовый прелоадер провисит минимум minDuration от момента показа,
+ * и скрывает его. Не создаёт второй прелоадер поверх первого.
+ */
+function waitAndHideStartPreloader(minDuration: number = 2000): Promise<void> {
+  const remaining = Math.max(0, minDuration - (Date.now() - preloaderShownAt))
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      hidePreloader(preloader)
+      resolve()
+    }, remaining)
+  })
+}
 
 /**
  * Показывает прелоадер минимум на указанное время
@@ -86,6 +102,8 @@ export async function showGame(): Promise<void> {
   app.innerHTML = ''
   const gameCleanup = await renderGameScreen(app, showMenu, showSettings, showGame)
   currentCleanup = gameCleanup
+  // Показываем прелоадер минимум 2 секунды при переходе из меню в игру
+  await showPreloaderWithMinDuration(2000)
   // Стартовое приветствие И.О. — только при первом входе в игру
   maybeShowIntro(app)
 }
@@ -149,7 +167,7 @@ export async function showTutorial(): Promise<void> {
 
 // Скрываем прелоадер после полной загрузки страницы
 window.addEventListener('load', async () => {
-  // ВРЕМЕННАЯ ЗАГЛУШКА: сразу открываем игровое поле для отладки расстановки
-  // стеллажей, минуя игровое меню. Вернуть showMenu() после настройки.
-  showGame()
+  // Держим прелоадер минимум 2 секунды после старта, затем открываем главное меню
+  await waitAndHideStartPreloader(2000)
+  showMenu()
 })

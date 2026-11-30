@@ -95,11 +95,17 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
   }
 
   const tickerCallback = (ticker: Ticker) => {
+    // lastTime — абсолютный timestamp (performance.now()), а не дельта кадра
     const elapsedSec = ticker.lastTime / 1000
     const currentWinW = window.innerWidth
     const currentWinH = window.innerHeight
 
-    if (elapsedSec >= nextSpawnTime) {
+    // Первый тик только планирует следующую машину: стартовая уже создана при запуске.
+    // Без этого elapsedSec (большой timestamp) сразу превышал нулевой nextSpawnTime
+    // и на первом кадре появлялась вторая машина поверх первой.
+    if (nextSpawnTime === null) {
+      nextSpawnTime = elapsedSec + 2 + Math.random() * 2
+    } else if (elapsedSec >= nextSpawnTime) {
       spawnCar(currentWinW, currentWinH)
       nextSpawnTime = elapsedSec + 2 + Math.random() * 2
     }
@@ -133,7 +139,7 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
     }
   }
 
-  let nextSpawnTime = 0
+  let nextSpawnTime: number | null = null
 
   // Загружаем только те текстуры, которых ещё нет в кеше
   const urlsToLoad = config.carFiles.filter(url => !Assets.cache.has(url))

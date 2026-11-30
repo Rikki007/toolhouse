@@ -217,6 +217,14 @@ export interface AppState {
   actingSeenLevel: number
   /** Показано ли стартовое приветствие И.О. (только при первом входе в игру) */
   introSeen: boolean
+  /** Показано ли модальное окно И.О. после покупки первой смены */
+  firstShiftIntroSeen: boolean
+  /** Показано ли окно И.О. «хватает денег на первую смену» (однократное) */
+  firstShiftOfferSeen: boolean
+  /** Показано ли окно И.О. о найме первого сотрудника (однократное) */
+  firstStaffHintSeen: boolean
+  /** Показано ли окно И.О. после распределения первого сотрудника в смену */
+  firstShiftAssignSeen: boolean
 }
 
 let state: AppState
@@ -631,6 +639,11 @@ function loadState(): AppState {
         actingSeenLevel: parsed.actingSeenLevel ?? levelFromXp(parsed.actingManager?.xp ?? 0),
         // Старые сейвы: приветствие уже неактуально, не показываем его повторно
         introSeen: parsed.introSeen ?? true,
+        firstShiftIntroSeen: parsed.firstShiftIntroSeen ?? true,
+        // Старые сейвы: предложение купить смену не навязываем повторно
+        firstShiftOfferSeen: parsed.firstShiftOfferSeen ?? true,
+        firstStaffHintSeen: parsed.firstStaffHintSeen ?? true,
+        firstShiftAssignSeen: parsed.firstShiftAssignSeen ?? true,
       }
     }
   } catch (error) {
@@ -684,6 +697,10 @@ function loadState(): AppState {
       actingManager: migrateActingManager(null),
       actingSeenLevel: 1,
       introSeen: true,
+      firstShiftIntroSeen: true,
+      firstShiftOfferSeen: true,
+      firstStaffHintSeen: true,
+      firstShiftAssignSeen: true,
     }
   }
 
@@ -732,7 +749,11 @@ function createDefaultState(): AppState {
     actingManager: migrateActingManager(null),
     actingSeenLevel: 1,
     introSeen: false,
-  }
+    firstShiftIntroSeen: false,
+    firstShiftOfferSeen: false,
+    firstStaffHintSeen: false,
+    firstShiftAssignSeen: false,
+    }
 }
 
 function saveState(): void {
@@ -881,6 +902,33 @@ export function markActingLevelSeen(): void {
 export function markIntroSeen(): void {
   if (!state.introSeen) {
     updateState({ introSeen: true })
+  }
+}
+
+export function markFirstShiftIntroSeen(): void {
+  if (!state.firstShiftIntroSeen) {
+    updateState({ firstShiftIntroSeen: true })
+  }
+}
+
+/** Отмечает, что окно «хватает денег на первую смену» уже показывалось */
+export function markFirstShiftOfferSeen(): void {
+  if (!state.firstShiftOfferSeen) {
+    updateState({ firstShiftOfferSeen: true })
+  }
+}
+
+/** Отмечает, что подсказка о найме первого сотрудника уже показывалась */
+export function markFirstStaffHintSeen(): void {
+  if (!state.firstStaffHintSeen) {
+    updateState({ firstStaffHintSeen: true })
+  }
+}
+
+/** Отмечает, что финальное окно обучения после распределения сотрудника показано */
+export function markFirstShiftAssignSeen(): void {
+  if (!state.firstShiftAssignSeen) {
+    updateState({ firstShiftAssignSeen: true })
   }
 }
 

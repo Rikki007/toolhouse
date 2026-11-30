@@ -69,6 +69,10 @@ import beaverShep from './richAva/shepard.png'
 import beaverTerm from './richAva/terminator.png'
 import beaverSant from './richAva/santa.png'
 import beaverVer from './richAva/maxVerstappen.png'
+import beaverBut from './richAva/butcher.png'
+import beaverPro from './richAva/prophet.png'
+import beaverHar from './richAva/srHartman.png'
+import beaverVad from './richAva/vader.png'
 
 // Сборщики
 import picker01 from './pickerAva/picker01.png'
@@ -101,6 +105,11 @@ import picker27 from './pickerAva/avatar.png'
 import picker28 from './pickerAva/henaAbacanski.png'
 import picker29 from './pickerAva/pashaTehnik.png'
 import picker30 from './pickerAva/pashaBezumny.png'
+import picker31 from './pickerAva/homelander.png'
+import picker32 from './pickerAva/trevor.png'
+import picker33 from './pickerAva/soldierBoy.png'
+import picker34 from './pickerAva/scorpion.png'
+import picker35 from './pickerAva/subziro.png'
 
 // Снаряжение
 import helmet01 from './rigging/helmet01.png'
@@ -186,6 +195,29 @@ import remboTed from './rigging/remboTed.png'
 import avatarHelmet from './rigging/avatarHelmet.png'
 import avatarCloses from './rigging/avatarCloses.png'
 import avatarTed from './rigging/avatarTed.png'
+import butcherHelmet from './rigging/butcherHelmet.png'
+import butcherCloses from './rigging/butcherCloses.png'
+import butcherTed from './rigging/butcherTed.png'
+import vaderHelmet from './rigging/vaderHelmet.png'
+import vaderCloses from './rigging/vaderCloses.png'
+import vaderTed from './rigging/vaderTed.png'
+import prophetHelmet from './rigging/prophetHelmet.png'
+import prophetCloses from './rigging/prophetCloses.png'
+import prophetTed from './rigging/prophetTed.png'
+import subziroHelmet from './rigging/subziroHelmet.png'
+import subziroCloses from './rigging/subziroCloses.png'
+import subziroTed from './rigging/subziroTed.png'
+import scorpionHelmet from './rigging/scorpionHelmet.png'
+import scorpionCloses from './rigging/scorpionCloses.png'
+import scorpionTed from './rigging/scorpionTed.png'
+import soldierBoyHelmet from './rigging/soldierBoyHelmet.png'
+import soldierBoyCloses from './rigging/soldierBoyCloses.png'
+import soldierBoyTed from './rigging/soldierBoyTed.png'
+import homelanderCloses from './rigging/homelanderCloses.png'
+import trevorCloses from './rigging/trevorCloses.png'
+import trevorTed from './rigging/trevorTed.png'
+import srHartmanHelmet from './rigging/srHartmanHelmet.png'
+import srHartmanCloses from './rigging/srHartmanCloses.png'
 
 // Иконки интерфейса
 import lootboxIcon from './interfaceIcon/lootbox.png'
@@ -469,6 +501,10 @@ export function initEquipmentImages(): void {
   richDriversImages['beaver_term'] = beaverTerm
   richDriversImages['beaver_sant'] = beaverSant
   richDriversImages['beaver_ver'] = beaverVer
+  richDriversImages['beaver_but'] = beaverBut
+  richDriversImages['beaver_pro'] = beaverPro
+  richDriversImages['beaver_har'] = beaverHar
+  richDriversImages['beaver_vad'] = beaverVad
 
   // Сборщики
   pickerImages['picker_01'] = picker01
@@ -501,6 +537,11 @@ export function initEquipmentImages(): void {
   pickerImages['picker_28'] = picker28
   pickerImages['picker_29'] = picker29
   pickerImages['picker_30'] = picker30
+  pickerImages['picker_31'] = picker31
+  pickerImages['picker_32'] = picker32
+  pickerImages['picker_33'] = picker33
+  pickerImages['picker_34'] = picker34
+  pickerImages['picker_35'] = picker35
 
   // Снаряжение
   riggingImages['helmet_01'] = helmet01
@@ -599,6 +640,38 @@ export function initEquipmentImages(): void {
   riggingImages['helmet_avatar'] = avatarHelmet
   riggingImages['closes_avatar'] = avatarCloses
   riggingImages['ted_avatar'] = avatarTed
+
+  riggingImages['helmet_butcher'] = butcherHelmet
+  riggingImages['closes_butcher'] = butcherCloses
+  riggingImages['ted_butcher'] = butcherTed
+
+  riggingImages['helmet_vader'] = vaderHelmet
+  riggingImages['closes_vader'] = vaderCloses
+  riggingImages['ted_vader'] = vaderTed
+
+  riggingImages['helmet_prophet'] = prophetHelmet
+  riggingImages['closes_prophet'] = prophetCloses
+  riggingImages['ted_prophet'] = prophetTed
+
+  riggingImages['helmet_subziro'] = subziroHelmet
+  riggingImages['closes_subziro'] = subziroCloses
+  riggingImages['ted_subziro'] = subziroTed
+
+  riggingImages['helmet_scorpion'] = scorpionHelmet
+  riggingImages['closes_scorpion'] = scorpionCloses
+  riggingImages['ted_scorpion'] = scorpionTed
+
+  riggingImages['helmet_soldierBoy'] = soldierBoyHelmet
+  riggingImages['closes_soldierBoy'] = soldierBoyCloses
+  riggingImages['ted_soldierBoy'] = soldierBoyTed
+
+  riggingImages['closes_homelander'] = homelanderCloses
+
+  riggingImages['closes_trevor'] = trevorCloses
+  riggingImages['ted_trevor'] = trevorTed
+
+  riggingImages['helmet_srHartman'] = srHartmanHelmet
+  riggingImages['closes_srHartman'] = srHartmanCloses
 
   // Закладки тиров персонала
   tierImages['tierOne'] = tierOneImg

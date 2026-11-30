@@ -263,7 +263,7 @@ function openShiftsModal(container: HTMLElement): void {
         if (shiftsBtn) {
           updateShiftsButton(shiftsBtn as HTMLElement)
         }
-      }),
+      }, container),
     onClose: () => {
       shiftsModalHandle = null
     },

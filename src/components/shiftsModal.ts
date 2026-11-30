@@ -2,6 +2,7 @@ import { getCurrentShiftConfig, buyShift, shiftConfigs } from '../state/shiftsSt
 import { createModal } from '../utils/modalFactory.ts'
 import { createPersonnelCard, createMasterCard, getForkliftSlots, getAssemblerSlots, updateMasterCardUI } from '../utils/personnel.ts'
 import { createShiftIncomeChart } from './shiftIncomeChart.ts'
+import { showFirstShiftIntro } from './firstShiftIntroModal.ts'
 import { getState, subscribe } from '../state/state.ts'
 import { isShiftFullyStaffed } from '../utils/passiveIncome.ts'
 import { interfaceIconImages, coinFrames } from '../assets/assetLoader.ts'
@@ -46,7 +47,7 @@ export function updateShiftsButton(btn: HTMLElement): void {
  * Рендерит модальное окно управления сменами.
  * Возвращает элемент с cleanup-функцией для отписки от изменений стейта.
  */
-export function renderShiftsModal(onClose: () => void): HTMLElement & { cleanup: () => void } {
+export function renderShiftsModal(onClose: () => void, container?: HTMLElement): HTMLElement & { cleanup: () => void } {
   const modal = document.createElement('div')
   modal.className = 'shifts-modal'
 
@@ -203,6 +204,10 @@ export function renderShiftsModal(onClose: () => void): HTMLElement & { cleanup:
               updateShiftsButton(shiftsBtn as HTMLElement)
             }
             renderBody()
+            // Показываем модалку И.О. только при первой покупке любой смены
+            if (container && !getState().firstShiftIntroSeen) {
+              showFirstShiftIntro(container)
+            }
           } else {
             alert(result.error ?? 'Не удалось купить')
           }

@@ -2123,6 +2123,7 @@
 .intro-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 10px;
 }
 
 .intro-next-btn {
@@ -2143,6 +2144,39 @@
   margin-left: 8px;
   font-size: 18px;
   line-height: 1;
+}
+
+/* Финальная кнопка действия (например «Открыть смену») — без шеврона «далее» */
+.intro-next-btn-buy::after {
+  content: none;
+}
+
+/* Второстепенная кнопка «Позже» в диалогах И.О. */
+.intro-later-btn {
+  padding: 11px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.intro-later-btn[hidden] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .intro-later-btn:hover {
+    color: #e4e4e7;
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
+.intro-later-btn:active {
+  transform: scale(0.97);
 }
 
 .intro-progress {

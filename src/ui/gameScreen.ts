@@ -7,7 +7,7 @@ import { renderAchievementsModal } from '../components/achievements.ts'
 import { renderGameToolbar } from '../components/minigamesToolbar.ts'
 import { createCoinAnimation } from '../effects/coinAnimation.ts'
 import { initPixiBackground } from '../effects/pixiBackground.ts'
-import { startWarehouseRacks } from '../effects/warehouseRacks.ts'
+import { startWarehouseElements } from '../effects/warehouseElements.ts'
 import { showPreloaderWithMinDuration } from '../utils/preloader.ts'
 import { createBackButton, createBackgroundContainer } from '../utils/domFactory.ts'
 import { createModal } from '../utils/modalFactory.ts'
@@ -20,6 +20,9 @@ import { startLevelRewardObserver } from '../components/levelRewardModal.ts'
 import { startEquipmentUnlockObserver } from '../components/equipmentUnlockModal.ts'
 import { startTierUnlockObserver } from '../components/tierUnlockModal.ts'
 import { startShiftExpansionObserver } from '../components/shiftExpansionModal.ts'
+import { startFirstShiftOfferObserver } from '../components/firstShiftOfferModal.ts'
+import { startFirstStaffHintObserver } from '../components/firstStaffHintModal.ts'
+import { startFirstShiftAssignObserver } from '../components/firstShiftAssignModal.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 
@@ -49,8 +52,8 @@ export async function renderGameScreen(
     rotation: 0,
   })
 
-  // Стеллажи на игровом поле (рисуются поверх фона)
-  const cleanupRacks = startWarehouseRacks(app)
+  // Элементы склада на игровом поле (рисуются поверх фона)
+  const cleanupRacks = startWarehouseElements(app)
 
   // Верхняя панель
   const topBar = createTopBar(onBack)
@@ -97,6 +100,13 @@ export async function renderGameScreen(
   // Уведомления о расширении смен
   const stopShiftExpansions = startShiftExpansionObserver(container)
 
+  // Предлагаем купить первую смену, когда денег хватает
+  const stopFirstShiftOffer = startFirstShiftOfferObserver(container)
+
+  // Подсказка о найме первого сотрудника и финал обучения после расстановки
+  const stopFirstStaffHint = startFirstStaffHintObserver(container)
+  const stopFirstShiftAssign = startFirstShiftAssignObserver(container)
+
   // Начисляем оффлайн-доход сразу и сообщаем о нём новостью.
   // Вызываем всегда: начисление сдвигает время последнего сохранения,
   // иначе оффлайн копился бы повторно при нулевом доходе.
@@ -133,6 +143,9 @@ export async function renderGameScreen(
     stopEquipmentUnlocks()
     stopTierUnlocks()
     stopShiftExpansions()
+    stopFirstShiftOffer()
+    stopFirstStaffHint()
+    stopFirstShiftAssign()
     stopLevelRewards()
     bottomBar.cleanup()
     stopPassiveIncomeTracking()

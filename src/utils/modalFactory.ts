@@ -67,6 +67,20 @@ export function createModal(
 }
 
 /**
+ * Закрывает верхнюю модалку контейнера через её штатную кнопку закрытия.
+ * Нужно, чтобы обучающие окна не наслаивались на окно, из которого их открыли:
+ * клик по кнопке прогоняет cleanup и onClose, поэтому хэндлы модалок остаются верными.
+ */
+export function closeTopModal(container: HTMLElement): void {
+  const overlays = Array.from(container.children).filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement && el.querySelector('.modal-close-btn') !== null
+  )
+  const top = overlays[overlays.length - 1]
+  top?.querySelector<HTMLElement>('.modal-close-btn')?.click()
+}
+
+/**
  * Показывает модальное окно с ошибкой.
  */
 export function showErrorModal(

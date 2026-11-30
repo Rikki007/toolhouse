@@ -710,4 +710,18 @@ export const achievements: AchievementDef[] = [
     imageKey: 'achievements/team_manchester_city',
     check: (state) => isHeaddressWorn(state, 'picker_02', 'helmet_13'),
   },
+  {
+    id: 'team_the_boys',
+    title: 'Пацаны',
+    description: 'Бутчер, Солдатик и Хоумлендер работают в одной смене.',
+    imageKey: 'achievements/team_the_boys',
+    check: (state) => isAllInSameShift(state, ['reachtruck_27', 'picker_33', 'picker_31']),
+  },
+  {
+    id: 'team_mortal_kombat',
+    title: 'Смертельная битва',
+    description: 'Скорпион и Саб-Зиро работают в одной смене.',
+    imageKey: 'achievements/team_mortal_kombat',
+    check: (state) => isAllInSameShift(state, ['picker_34', 'picker_35']),
+  },
 ]
