@@ -46,13 +46,19 @@ export function computeCarRotation(winW: number, winH: number): number {
 
 /**
  * Обновляет масштаб спрайта машины относительно размеров окна.
+ * @param scaleFactor относительный размер модели (1 — грузовик, 0.8 — легковая)
  */
-export function updateCarScale(sprite: Sprite, winW: number, winH: number): void {
+export function updateCarScale(
+  sprite: Sprite,
+  winW: number,
+  winH: number,
+  scaleFactor = 1,
+): void {
   const diagonal = Math.sqrt(winW ** 2 + winH ** 2)
   const carW = diagonal / 23
   const textureW = sprite.texture.width
   if (textureW > 0) {
-    sprite.scale.set(carW / textureW)
+    sprite.scale.set((carW / textureW) * scaleFactor)
   }
 }
 

@@ -90,13 +90,13 @@ export const ACTING_SKILL_COST_BASE_SECONDS = 600
 export const ACTING_SKILL_COST_MIN = 1_000
 
 /** Во сколько раз дорожает каждый следующий уровень навыка */
-export const ACTING_SKILL_COST_MULTIPLIER = 1.6
+export const ACTING_SKILL_COST_MULTIPLIER = 1.3
 
 /** Показатель, после которого рост цены навыка замедляется */
 export const ACTING_SKILL_COST_MAX_EXPONENT = 15
 
 /** Множитель роста цены после достижения порога */
-export const ACTING_SKILL_LATE_COST_MULTIPLIER = 1.2
+export const ACTING_SKILL_LATE_COST_MULTIPLIER = 1.15
 
 /** Личные данные И.О. для карточки профиля */
 export const ACTING_MANAGER_PROFILE = {

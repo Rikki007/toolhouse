@@ -212,6 +212,8 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'token', id: 'levelUpTokenGold' }, weight: 4 },
   { reward: { type: 'token', id: 'levelUpTokenGreen' }, weight: 7 },
   { reward: { type: 'token', id: 'levelUpTokenRed' }, weight: 8 },
+  // Королевский жетон: единственный источник — лутбокс
+  { reward: { type: 'token', id: 'royalToken' }, weight: 4 },
 
 ]
 

@@ -1,5 +1,5 @@
 import { getState, updateState } from '../state/state.ts'
-import { nextLevelProgress } from '../data/playerLevels.ts'
+import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import {
   ACTING_MAX_BRANCH_LEVELS,
   ACTING_SKILL_COST_BASE_SECONDS,
@@ -90,6 +90,26 @@ export function getActingSpentPoints(): number {
 /** Сколько очков навыков доступно: один уровень И.О. — одно очко */
 export function getActingAvailablePoints(): number {
   return Math.max(0, getState().actingManager.level - getActingSpentPoints())
+}
+
+/**
+ * Начисляет И.О. долю опыта текущего уровня (например, 50%).
+ * Уровень пересчитывается из опыта в том же обновлении: если обновить их
+ * по отдельности, getActingAvailablePoints() разойдётся с деревом навыков.
+ * @param percent — сколько процентов от опыта до следующего уровня добавить
+ * @returns сколько опыта начислено
+ */
+export function grantActingXpPercent(percent: number): number {
+  const acting = getState().actingManager
+  const { current, next } = nextLevelProgress(acting.xp)
+  const gain = Math.max(0, Math.round(((next - current) * percent) / 100))
+  if (gain <= 0) return 0
+
+  const xp = acting.xp + gain
+  updateState({
+    actingManager: { ...acting, xp, level: levelFromXp(xp) },
+  })
+  return gain
 }
 
 /**

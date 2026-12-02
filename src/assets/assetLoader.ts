@@ -245,6 +245,7 @@ import tokenAccelerationRed from './tokens/accelerationTokenRed.png'
 import tokenLevelUpGold from './tokens/levelUptokenGold.png'
 import tokenLevelUpGreen from './tokens/levelUpTokenGreen.png'
 import tokenLevelUpRed from './tokens/levelUpTokenRed.png'
+import tokenRoyal from './tokens/royalToken.png'
 
 // Иконки ссылок (экран «Поделиться»)
 import copyIcon from './links/copy.png'
@@ -428,6 +429,7 @@ export const tokenImages: Record<string, string> = {
   'levelUpTokenGold': tokenLevelUpGold,
   'levelUpTokenGreen': tokenLevelUpGreen,
   'levelUpTokenRed': tokenLevelUpRed,
+  'royalToken': tokenRoyal,
 }
 
 // Импортируем и заполняем маппинг

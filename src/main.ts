@@ -1,4 +1,4 @@
-import './styles/variables.css'
+﻿import './styles/variables.css'
 import './styles/buttons.css'
 import './styles/menu.css'
 import './styles/about.css'
@@ -31,9 +31,27 @@ initSkillsImages()
 // Инициализация аудио из настроек
 initAudioFromSettings()
 
+/**
+ * Режим быстрой разработки: после перезагрузки страницы сразу открывается игра —
+ * без стартового прелоадера, без прелоадера перехода в игру и без главного меню.
+ * Работает только на dev-сервере Vite; в production-сборке всегда false.
+ * Если нужен обычный поток загрузки — поменяй значение на false.
+ */
+const DEV_FAST_START = import.meta.env.DEV
+
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 let currentCleanup: (() => void) | null = null
+
+/**
+ * Готовит #app к отрисовке нового экрана.
+ * Класс сбрасывается обязательно: renderGameScreen ставит #app класс .game-screen,
+ * и если его не снять, меню унаследует стили игрового экрана.
+ */
+function resetAppScreen(): void {
+  app.className = ''
+  app.innerHTML = ''
+}
 
 // Загружаем дефолтные настройки для старта
 const initialSettings = getState().settings
@@ -91,7 +109,7 @@ export async function showMenu(): Promise<void> {
   }
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   const menuCleanup = await renderMenu(app, { onPlay: showGame, onTutorial: showTutorial, onSettings: showSettings, onAbout: showAbout, onShare: showShare })
   currentCleanup = menuCleanup.cleanup
 }
@@ -99,11 +117,13 @@ export async function showMenu(): Promise<void> {
 export async function showGame(): Promise<void> {
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   const gameCleanup = await renderGameScreen(app, showMenu, showSettings, showGame)
   currentCleanup = gameCleanup
   // Показываем прелоадер минимум 2 секунды при переходе из меню в игру
-  await showPreloaderWithMinDuration(2000)
+  if (!DEV_FAST_START) {
+    await showPreloaderWithMinDuration(2000)
+  }
   // Стартовое приветствие И.О. — только при первом входе в игру
   maybeShowIntro(app)
 }
@@ -116,7 +136,7 @@ export async function showSettings(): Promise<void> {
   }
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   await renderSettings(app, showMenu)
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
@@ -130,7 +150,7 @@ export async function showAbout(): Promise<void> {
   }
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   renderAbout(app, showMenu)
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
@@ -144,7 +164,7 @@ export async function showShare(): Promise<void> {
   }
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   const shareCleanup = renderShare(app, showMenu)
   currentCleanup = shareCleanup.cleanup
   // Показываем прелоадер минимум 2 секунды
@@ -159,7 +179,7 @@ export async function showTutorial(): Promise<void> {
   }
   currentCleanup?.()
   currentCleanup = null
-  app.innerHTML = ''
+  resetAppScreen()
   renderTutorial(app, showMenu)
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
@@ -167,6 +187,12 @@ export async function showTutorial(): Promise<void> {
 
 // Скрываем прелоадер после полной загрузки страницы
 window.addEventListener('load', async () => {
+  if (DEV_FAST_START) {
+    // Режим быстрой разработки: сразу открываем игру, минуя прелоадер и меню
+    hidePreloader(preloader)
+    await showGame()
+    return
+  }
   // Держим прелоадер минимум 2 секунды после старта, затем открываем главное меню
   await waitAndHideStartPreloader(2000)
   showMenu()

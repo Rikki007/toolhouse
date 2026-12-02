@@ -85,5 +85,15 @@ export const TOKENS: TokenConfig[] = [
     kind: 'levelUp',
     color: 'red',
     starCount: 1,
-  }
+  },
+  // Королевский жетон: единственный в своём роде, только из лутбокса
+  {
+    id: 'royalToken',
+    label: 'Королевский жетон',
+    description: '+50% опыта текущего уровня И.О.',
+    imageKey: 'royalToken',
+    kind: 'actingXp',
+    color: 'gold',
+    actingXpPercent: 50,
+  },
 ]

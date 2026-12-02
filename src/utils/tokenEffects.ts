@@ -1,5 +1,6 @@
 import { getState, updateState } from '../state/state.ts'
 import { getTokenConfig } from './tokenLookup.ts'
+import { grantActingXpPercent } from './actingManager.ts'
 import type { TokenId } from '../types/index.ts'
 import { BOOST_COOLDOWN_MS } from './warehouseBoost.ts'
 import { playSound } from '../state/audioManager.ts'
@@ -30,6 +31,14 @@ export function applyTokenEffect(
 
   if (config.kind === 'acceleration') {
     applyAccelerationToken(config.boostDurationMs ?? 0)
+    return undefined
+  }
+
+  if (config.kind === 'actingXp') {
+    // Королевский жетон: доля опыта текущего уровня И.О.
+    // Звук повышения уровня играет индикатор кнопки И.О. при росте уровня,
+    // поэтому здесь его не дублируем.
+    grantActingXpPercent(config.actingXpPercent ?? 0)
   }
   return undefined
 }

@@ -50,7 +50,10 @@ export async function initPixiBackground(config: PixiBackgroundConfig): Promise<
   currentApp = new Application()
 
   try {
-    await currentApp.init({ background: backgroundColor, resizeTo: window })
+    // resizeTo: container — canvas совпадает с вертикальной колонкой #app,
+    // а не с окном браузера. Иначе на десктопе фон растягивался бы
+    // на всю ширину окна и не совпадал с ограниченной областью игры.
+    await currentApp.init({ background: backgroundColor, resizeTo: container })
     container.appendChild(currentApp.canvas)
 
     const texture = await Assets.load(backgroundUrl)
@@ -60,8 +63,9 @@ export async function initPixiBackground(config: PixiBackgroundConfig): Promise<
 
     // Обработчик ресайза
     const resizeHandler = () => {
-      const w = window.innerWidth
-      const h = window.innerHeight
+      const w = container.clientWidth
+      const h = container.clientHeight
+      if (w <= 0 || h <= 0) return
       if (rotation !== 0) {
         // С поворотом растягиваем с запасом, чтобы не было пустых углов
         resizeRotatedStretch(bgSprite, w, h, (rotation * Math.PI) / 180)

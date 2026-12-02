@@ -3,7 +3,9 @@
 .game-screen {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  /* Экран игры занимает всю вертикальную колонку #app, а не viewport */
+  flex: 1 1 auto;
+  min-height: 0;
   position: relative;
   overflow: hidden;
 }

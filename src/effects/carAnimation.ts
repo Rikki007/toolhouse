@@ -5,16 +5,37 @@ interface MovingCar {
   sprite: Sprite
   speed: number
   angle: number
+  /** Множитель размера модели: грузовик — 1, легковая — 0.8 */
+  scale: number
+}
+
+/** Картинка машины и её относительный размер */
+interface CarFile {
+  url: string
+  /** Множитель размера относительно грузовика (1). Легковые — 0.8 */
+  scale?: number
 }
 
 interface CarAnimationConfig {
-  carFiles: string[]
+  carFiles: CarFile[]
+  /** Базовый zIndex: передние машины рисуются поверх задних */
+  zIndex: number
   getStartPoint: (winW: number, winH: number) => { x: number; y: number }
   getTargetAngle: (winW: number, winH: number) => number
   isOutOfBounds: (car: MovingCar, currentWinW: number, currentWinH: number) => boolean
 }
 
 const baseSpeed = 40
+
+/**
+ * Слои отрисовки машин. Передний план ближе к игроку и должен перекрывать
+ * дальние машины, поэтому у него zIndex больше.
+ */
+const BACK_CARS_Z_INDEX = 1
+const FRONT_CARS_Z_INDEX = 10
+
+/** Легковая машина по габаритам примерно на 20% меньше грузовика */
+const CAR_SCALE_LIGHT = 0.8
 
 // Статические импорты картинок — Vite хэширует их в dist/
 // (в dev работает и как строка, но в проде src/ недоступен)
@@ -34,14 +55,32 @@ import carFront6 from '../assets/transportFront/car6.png'
 import carFront7 from '../assets/transportFront/car7.png'
 import carFront8 from '../assets/transportFront/car8.png'
 
-const BACK_CAR_FILES: string[] = [carBack1, carBack2, carBack3, carBack4, carBack5, carBack6]
-const FRONT_CAR_FILES: string[] = [carFront1, carFront2, carFront3, carFront4, carFront5, carFront6, carFront7, carFront8]
+const BACK_CAR_FILES: CarFile[] = [
+  { url: carBack1 },
+  { url: carBack2, scale: CAR_SCALE_LIGHT },
+  { url: carBack3 },
+  { url: carBack4, scale: CAR_SCALE_LIGHT },
+  { url: carBack5, scale: CAR_SCALE_LIGHT },
+  { url: carBack6, scale: CAR_SCALE_LIGHT },
+]
+
+const FRONT_CAR_FILES: CarFile[] = [
+  { url: carFront1 },
+  { url: carFront2, scale: CAR_SCALE_LIGHT },
+  { url: carFront3, scale: CAR_SCALE_LIGHT },
+  { url: carFront4, scale: CAR_SCALE_LIGHT },
+  { url: carFront5 },
+  { url: carFront6 },
+  { url: carFront7, scale: CAR_SCALE_LIGHT },
+  { url: carFront8, scale: CAR_SCALE_LIGHT },
+]
 
 export function startCarAnimationBack(app: Application): () => void {
   return startCarAnimation(app, {
     carFiles: BACK_CAR_FILES,
-    getStartPoint: (winW, winH) => ({ x: winW, y: winH * 0.97 }),
-    getTargetAngle: (winW, winH) => Math.atan2(-winH / 2.26, -winW),
+    zIndex: BACK_CARS_Z_INDEX,
+    getStartPoint: (winW, winH) => ({ x: winW, y: winH * 0.86 }),
+    getTargetAngle: (winW, winH) => Math.atan2(-winH / 2.95, -winW),
     isOutOfBounds: (car, _currentWinW, currentWinH) =>
       car.sprite.x < -car.sprite.width ||
       car.sprite.y < -car.sprite.height ||
@@ -52,10 +91,11 @@ export function startCarAnimationBack(app: Application): () => void {
 export function startCarAnimationFront(app: Application): () => void {
   return startCarAnimation(app, {
     carFiles: FRONT_CAR_FILES,
-    getStartPoint: (_winW, winH) => ({ x: 0, y: winH / 1.77 }),
+    zIndex: FRONT_CARS_Z_INDEX,
+    getStartPoint: (_winW, winH) => ({ x: 0, y: winH / 1.83 }),
     getTargetAngle: (winW, winH) => {
       const targetX = winW * 1.09
-      const targetY = winH * 0.985
+      const targetY = winH * 0.875
       const dx = targetX - 0
       const dy = targetY - winH / 2
       return Math.atan2(dy, dx)
@@ -68,19 +108,22 @@ export function startCarAnimationFront(app: Application): () => void {
 }
 
 function startCarAnimation(app: Application, config: CarAnimationConfig): () => void {
-  const carTextures: Texture[] = []
+  // Текстура + её относительный размер
+  const carTextures: { texture: Texture; scale: number }[] = []
   const activeCars: MovingCar[] = []
   const loadedUrls: string[] = []
 
   const spawnCar = (winW: number, winH: number) => {
     if (carTextures.length === 0) return
 
-    const texture = carTextures[Math.floor(Math.random() * carTextures.length)]
-    const sprite = new Sprite(texture)
+    const picked = carTextures[Math.floor(Math.random() * carTextures.length)]
+    const sprite = new Sprite(picked.texture)
     sprite.anchor.set(0.5)
 
-    updateCarScale(sprite, winW, winH)
+    updateCarScale(sprite, winW, winH, picked.scale)
     sprite.rotation = computeCarRotation(winW, winH)
+    // Передние машины перекрывают задние независимо от порядка добавления на сцену
+    sprite.zIndex = config.zIndex
 
     const start = config.getStartPoint(winW, winH)
     sprite.x = start.x
@@ -89,7 +132,8 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
     activeCars.push({
       sprite,
       speed: baseSpeed,
-      angle: config.getTargetAngle(winW, winH)
+      angle: config.getTargetAngle(winW, winH),
+      scale: picked.scale,
     })
     app.stage.addChild(sprite)
   }
@@ -97,8 +141,9 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
   const tickerCallback = (ticker: Ticker) => {
     // lastTime — абсолютный timestamp (performance.now()), а не дельта кадра
     const elapsedSec = ticker.lastTime / 1000
-    const currentWinW = window.innerWidth
-    const currentWinH = window.innerHeight
+    // Размеры области отрисовки (вертикальная колонка #app), а не окна браузера
+    const currentWinW = app.screen.width
+    const currentWinH = app.screen.height
 
     // Первый тик только планирует следующую машину: стартовая уже создана при запуске.
     // Без этого elapsedSec (большой timestamp) сразу превышал нулевой nextSpawnTime
@@ -123,12 +168,12 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
   }
 
   const resizeHandler = () => {
-    const _winW = window.innerWidth
-    const winH = window.innerHeight
+    const _winW = app.screen.width
+    const winH = app.screen.height
 
     for (let i = activeCars.length - 1; i >= 0; i--) {
       const car = activeCars[i]
-      updateCarScale(car.sprite, _winW, winH)
+      updateCarScale(car.sprite, _winW, winH, car.scale)
       car.sprite.rotation = computeCarRotation(_winW, winH)
       car.angle = config.getTargetAngle(_winW, winH)
 
@@ -141,38 +186,41 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
 
   let nextSpawnTime: number | null = null
 
-  // Загружаем только те текстуры, которых ещё нет в кеше
-  const urlsToLoad = config.carFiles.filter(url => !Assets.cache.has(url))
-
-  if (urlsToLoad.length > 0) {
-    Assets.load(urlsToLoad).then((textures) => {
-      for (const key of Object.keys(textures)) {
-        carTextures.push(textures[key] as Texture)
-        loadedUrls.push(key)
-      }
-
-      const winW = window.innerWidth
-      const winH = window.innerHeight
-      spawnCar(winW, winH)
-
-      app.ticker.add(tickerCallback)
-      window.addEventListener('resize', resizeHandler)
-    })
-  } else {
-    // Все текстуры уже в кеше, просто используем их
-    for (const url of config.carFiles) {
-      const tex = Assets.cache.get(url) as Texture | undefined
-      if (tex) {
-        carTextures.push(tex)
+  /** Раскладывает загруженные текстуры вместе с их относительным размером */
+  const collectTextures = (): void => {
+    for (const file of config.carFiles) {
+      const texture = Assets.cache.get(file.url) as Texture | undefined
+      if (texture) {
+        carTextures.push({ texture, scale: file.scale ?? 1 })
       }
     }
+  }
 
-    const winW = window.innerWidth
-    const winH = window.innerHeight
+  const start = (): void => {
+    collectTextures()
+    // Сортировка по zIndex: иначе машина, заспавненная позже, рисуется поверх всех
+    app.stage.sortableChildren = true
+
+    const winW = app.screen.width
+    const winH = app.screen.height
     spawnCar(winW, winH)
 
     app.ticker.add(tickerCallback)
     window.addEventListener('resize', resizeHandler)
+  }
+
+  // Загружаем только те текстуры, которых ещё нет в кеше
+  const urlsToLoad = config.carFiles
+    .map(file => file.url)
+    .filter(url => !Assets.cache.has(url))
+
+  if (urlsToLoad.length > 0) {
+    void Assets.load(urlsToLoad).then(() => {
+      loadedUrls.push(...urlsToLoad)
+      start()
+    })
+  } else {
+    start()
   }
 
   // Функция очистки

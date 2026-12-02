@@ -30,11 +30,8 @@ function handleMenuAction(action: MenuAction, handlers: MenuHandlers): void {
 }
 
 export async function renderMenu(container: HTMLElement, handlers: MenuHandlers = {}): Promise<{ cleanup: () => void }> {
-  container.style.position = 'relative'
-  container.style.overflow = 'hidden'
-  container.style.width = '100%'
-  container.style.height = '100%'
-
+  // Размеры и позиционирование задаёт #app в variables.css (вертикальная колонка 9:16).
+  // Инлайновые width/height переопределяли бы это ограничение.
   const bgContainer = createBackgroundContainer()
   container.insertBefore(bgContainer, container.firstChild)
 
@@ -42,6 +39,7 @@ export async function renderMenu(container: HTMLElement, handlers: MenuHandlers 
     container: bgContainer,
     backgroundUrl: mainMenuBack,
     resizeMode: 'stretch',
+    rotation: 0,
   })
 
   const cleanupCarAnimations = (() => {

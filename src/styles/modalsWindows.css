@@ -1,6 +1,8 @@
 /* ===== Preloader ===== */
+/* absolute, а не fixed: прелоадер закрывает вертикальную колонку #app,
+   а не всё окно браузера (на десктопе вокруг колонки остаются поля) */
 .preloader {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -43,18 +45,6 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-}
-
-/* ===== Game Screen ===== */
-.game-screen {
-  position: fixed;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  z-index: 100;
 }
 
 .game-top-bar {
