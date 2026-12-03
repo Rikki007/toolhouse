@@ -13,7 +13,12 @@ import {
   rollActingTokens,
 } from '../utils/actingOffline.ts'
 import { ACTING_TOKEN_MAX_LEVELS } from '../data/actingManager.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import {
+  ACTING_XP_SCALE_VERSION,
+  actingLevelFromXp,
+  actingXpForLevel,
+} from '../data/actingLevels.ts'
+import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import { achievements } from '../data/achievements.ts'
 
 const STORAGE_KEY = 'toolhouse_app_state'
@@ -150,6 +155,7 @@ const DEFAULT_BRANCH_CHOICES: SkillBranchChoices = {}
 const DEFAULT_ACTING_MANAGER: ActingManagerState = {
   level: 1,
   xp: 0,
+  xpScaleVersion: ACTING_XP_SCALE_VERSION,
   branches: {
     performance: 0,
     duration: 0,
@@ -497,6 +503,23 @@ function migrateStaffUpgrades(raw: unknown): StaffUpgrades {
   return result
 }
 
+/**
+ * Переносит накопленный опыт И.О. из общей шкалы игрока в отдельную шкалу И.О.
+ * Сохраняются достигнутый уровень и доля прогресса внутри него: дороже становится
+ * только следующий уровень, а уже пройденные не откатываются.
+ */
+function migrateActingXpToNewScale(xp: number): number {
+  if (xp <= 0) return 0
+
+  const level = levelFromXp(xp)
+  const { current, next } = nextLevelProgress(xp)
+  const fraction = next > current ? (xp - current) / (next - current) : 0
+  const newCurrent = actingXpForLevel(level)
+  const newNext = actingXpForLevel(level + 1)
+
+  return Math.floor(newCurrent + fraction * (newNext - newCurrent))
+}
+
 /** Миграция: у старых сейвов нет прогресса И.О. — подставляем дефолт */
 function migrateActingManager(raw: unknown): ActingManagerState {
   const defaults: ActingManagerState = {
@@ -507,7 +530,10 @@ function migrateActingManager(raw: unknown): ActingManagerState {
   if (!raw || typeof raw !== 'object') return defaults
 
   const data = raw as Partial<ActingManagerState>
-  const xp = typeof data.xp === 'number' && data.xp >= 0 ? data.xp : 0
+  const savedXp = typeof data.xp === 'number' && data.xp >= 0 ? data.xp : 0
+  // Версии в сейвах до появления шкалы И.О. нет — считаем её первой
+  const savedScale = typeof data.xpScaleVersion === 'number' ? data.xpScaleVersion : 1
+  const xp = savedScale < ACTING_XP_SCALE_VERSION ? migrateActingXpToNewScale(savedXp) : savedXp
   const branches = { ...defaults.branches, ...(data.branches ?? {}) }
 
   // Миграция старого единого уровня «Сбора жетонов» на три параметра.
@@ -527,7 +553,8 @@ function migrateActingManager(raw: unknown): ActingManagerState {
   return {
     xp,
     // Уровень И.О. — производная от накопленного оффлайн-дохода
-    level: levelFromXp(xp),
+    level: actingLevelFromXp(xp),
+    xpScaleVersion: ACTING_XP_SCALE_VERSION,
     branches,
     tokenUpgrades: { ...defaults.tokenUpgrades, ...tokenUpgrades },
     tokensCollected:
@@ -590,6 +617,7 @@ function loadState(): AppState {
       const skillsState = parsed.skills || { ...DEFAULT_SKILLS }
       const staffUpgradesState = migrateStaffUpgrades(parsed.staffUpgrades)
       const branchChoicesState: SkillBranchChoices = parsed.branchChoices ?? {}
+      const actingManagerState = migrateActingManager(parsed.actingManager)
 
       // Старые сейвы могли содержать переключатель музыки — поле удалено из настроек
       const { music: _removedMusic, ...savedSettings } = (parsed.settings ?? {}) as Partial<Settings> & { music?: boolean }
@@ -634,9 +662,9 @@ function loadState(): AppState {
         achievements: parsed.achievements ?? {},
         boostActiveUntil: parsed.boostActiveUntil ?? 0,
         boostCooldownEndsAt: parsed.boostCooldownEndsAt ?? 0,
-        actingManager: migrateActingManager(parsed.actingManager),
+        actingManager: actingManagerState,
         // Старые сейвы без поля: считаем текущий уровень уже просмотренным
-        actingSeenLevel: parsed.actingSeenLevel ?? levelFromXp(parsed.actingManager?.xp ?? 0),
+        actingSeenLevel: parsed.actingSeenLevel ?? actingManagerState.level,
         // Старые сейвы: приветствие уже неактуально, не показываем его повторно
         introSeen: parsed.introSeen ?? true,
         firstShiftIntroSeen: parsed.firstShiftIntroSeen ?? true,
@@ -1024,7 +1052,7 @@ export function applyOfflineIncome(info: OfflineIncomeInfo): void {
     actingManager: {
       ...acting,
       xp,
-      level: levelFromXp(xp),
+      level: actingLevelFromXp(xp),
       tokensCollected: acting.tokensCollected + info.tokens.length,
       tokenProgressMs: info.tokenProgressMs,
     },

@@ -280,6 +280,9 @@ function rerenderStaffDetail(
     ? { id: currentStaff, slots: { headdress: null, uniform: null, tool: null, technique: null } }
     : currentStaff
 
+  // Обновляем иконки снаряжения на карточке в сетке смены
+  updatePersonnelCardEquipment(staffId, newShiftStaff)
+
   // Создаем новую модалку
   const newModal = renderStaffDetailModal(container, newStaffInfo, newShiftStaff, shiftId, role, slotIndex, onClose)
   // Заменяем содержимое оверлея (модалку) на новую
@@ -525,12 +528,74 @@ function openTechniqueSelectorModal(
   })
 }
 
+ /** Порядок иконок надетого снаряжения в карточке сотрудника */
+const STAFF_EQUIPMENT_SLOTS = ['headdress', 'uniform', 'tool', 'technique'] as const
+type StaffEquipmentSlotKey = (typeof STAFF_EQUIPMENT_SLOTS)[number]
+
+/** Приводит сотрудника из смены к объекту со слотами (старый формат — только ID) */
+function normalizeShiftStaff(staff: ShiftStaff | string): ShiftStaff {
+  if (typeof staff === 'string') {
+    return { id: staff, slots: { headdress: null, uniform: null, tool: null, technique: null } }
+  }
+  return staff
+}
+
+/** Надетый в слот предмет: картинка и название (null — слот пуст) */
+function getStaffEquipmentItem(
+  staff: ShiftStaff,
+  slotKey: StaffEquipmentSlotKey,
+): { src: string; name: string } | null {
+  const itemId = staff.slots[slotKey]
+  if (!itemId) return null
+
+  if (slotKey === 'technique') {
+    const equipment = getEquipmentById(itemId)
+    if (!equipment) return null
+    return { src: getEquipmentImage(equipment.image), name: equipment.name }
+  }
+
+  const rigging = getRiggingById(itemId)
+  if (!rigging) return null
+  return { src: getRiggingImage(rigging.image), name: rigging.name }
+}
+
+/**
+ * Ряд иконок надетого снаряжения: каска, униформа, терминал, техника.
+ * Пустые слоты остаются видимыми пунктирными рамками.
+ */
+function createStaffEquipmentRow(staff: ShiftStaff): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'shifts-personnel-card-equipment'
+
+  for (const slotKey of STAFF_EQUIPMENT_SLOTS) {
+    const slot = document.createElement('div')
+    slot.className = 'shifts-personnel-card-equipment-slot'
+
+    const item = getStaffEquipmentItem(staff, slotKey)
+    if (item) {
+      const image = document.createElement('img')
+      image.className = 'shifts-personnel-card-equipment-image'
+      image.src = item.src
+      image.alt = item.name
+      image.title = item.name
+      image.draggable = false
+      image.onerror = () => { image.style.display = 'none' }
+      slot.appendChild(image)
+      slot.classList.add('shifts-personnel-card-equipment-slot-filled')
+    }
+
+    row.appendChild(slot)
+  }
+
+  return row
+}
+
  /**
    * Создаёт карточку сотрудника (похожую на shop-card).
    */
   function createStaffCard(
     staffId: string,
-    _shiftStaff: ShiftStaff,
+    shiftStaff: ShiftStaff | string,
     shiftId: number,
     role: 'forklift' | 'picker',
     slotIndex: number
@@ -592,6 +657,9 @@ function openTechniqueSelectorModal(
    const starsCount = Math.max(0, Math.min(10, progress.level))
    speedEl.textContent = '⭐'.repeat(starsCount) + '☆'.repeat(10 - starsCount)
    card.appendChild(speedEl)
+
+   // Надетое снаряжение: каска, униформа, терминал, техника
+   card.appendChild(createStaffEquipmentRow(normalizeShiftStaff(shiftStaff)))
 
      // Клик по карточке — открыть модалку с деталями
      card.addEventListener('click', () => {
@@ -825,6 +893,18 @@ export function updatePersonnelCardSpeed(staffId: string): void {
     const bookmark = card.querySelector('.staff-tier-bookmark') as HTMLImageElement | null
     const tierKey = getStaffTierImageKey(staff, getState().staffUpgrades)
     if (bookmark && tierImages[tierKey]) bookmark.src = tierImages[tierKey]
+  }
+}
+
+/**
+ * Обновляет иконки надетого снаряжения на карточке сотрудника в сетке смены.
+ * Вызывается после смены снаряжения в модалке деталей.
+ */
+export function updatePersonnelCardEquipment(staffId: string, shiftStaff: ShiftStaff): void {
+  const cards = document.querySelectorAll<HTMLElement>(`.shifts-personnel-card[data-staff-id="${staffId}"]`)
+  for (const card of cards) {
+    const row = card.querySelector('.shifts-personnel-card-equipment')
+    if (row) row.replaceWith(createStaffEquipmentRow(shiftStaff))
   }
 }
 

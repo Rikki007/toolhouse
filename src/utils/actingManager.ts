@@ -1,5 +1,5 @@
 import { getState, updateState } from '../state/state.ts'
-import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
+import { actingLevelFromXp, actingNextLevelProgress } from '../data/actingLevels.ts'
 import {
   ACTING_MAX_BRANCH_LEVELS,
   ACTING_SKILL_COST_BASE_SECONDS,
@@ -51,7 +51,7 @@ export interface ActingLevelProgress {
 /** Текущий уровень и опыт И.О. с готовой долей прогресс-бара */
 export function getActingLevelProgress(): ActingLevelProgress {
   const { level, xp } = getState().actingManager
-  const { current, next, progress } = nextLevelProgress(xp)
+  const { current, next, progress } = actingNextLevelProgress(xp)
   return {
     level,
     xp: Math.max(0, xp - current),
@@ -101,13 +101,13 @@ export function getActingAvailablePoints(): number {
  */
 export function grantActingXpPercent(percent: number): number {
   const acting = getState().actingManager
-  const { current, next } = nextLevelProgress(acting.xp)
+  const { current, next } = actingNextLevelProgress(acting.xp)
   const gain = Math.max(0, Math.round(((next - current) * percent) / 100))
   if (gain <= 0) return 0
 
   const xp = acting.xp + gain
   updateState({
-    actingManager: { ...acting, xp, level: levelFromXp(xp) },
+    actingManager: { ...acting, xp, level: actingLevelFromXp(xp) },
   })
   return gain
 }

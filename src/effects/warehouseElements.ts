@@ -3,7 +3,6 @@ import { Application, Assets, Sprite, Texture } from 'pixi.js'
 // Статические импорты картинок — Vite хэширует их в dist/
 import richTrack01 from '../assets/racks/richTrack01.png'
 import richTrack02 from '../assets/racks/richTrack02.png'
-import mPalletJack from '../assets/racks/mPalletJack.png'
 import orderPicker01 from '../assets/racks/orderPicker01.png'
 
 import ePalletJack from '../assets/racks/ePalletJack.png'
@@ -124,21 +123,14 @@ export const warehouseZones: WarehouseZone[] = [
     ],
   },
   {
-    name: 'mPalletJack',
-    min: 2, max: 2,
-    elements: [
-      // { url: mPalletJack, x: 0.075, y: 0.468, width: 0.06, z: 95 },
-      // { url: mPalletJack, x: 0.048, y: 0.476, width: 0.06, z: 95 },
-    ],
-  },
-  {
     name: 'orderPicker',
-    min: 4, max: 4,
+    min: 2, max: 5,
     elements: [
-      // { url: orderPicker01, x: 0.72, y: 0.26, width: 0.09, z: 80 },
-      // { url: orderPicker01, x: 0.685, y: 0.269, width: 0.09, z: 85 },
-      // { url: orderPicker01, x: 0.65, y: 0.278, width: 0.09, z: 90 },
-      // { url: orderPicker01, x: 0.615, y: 0.288, width: 0.09, z: 95 },
+      { url: orderPicker01, x: 0.678, y: 0.395, width: 0.07, z: 70 },
+      { url: orderPicker01, x: 0.652, y: 0.4, width: 0.07, z: 75 },
+      { url: orderPicker01, x: 0.625, y: 0.405, width: 0.07, z: 80 },
+      { url: orderPicker01, x: 0.598, y: 0.41, width: 0.07, z: 85 },
+      { url: orderPicker01, x: 0.57, y: 0.416, width: 0.07, z: 90 },
     ],
   },
   // Зоны без рандомизации — элементы всегда на месте (min = max)

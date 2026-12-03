@@ -8,6 +8,10 @@ import { renderGameToolbar } from '../components/minigamesToolbar.ts'
 import { createCoinAnimation } from '../effects/coinAnimation.ts'
 import { initPixiBackground } from '../effects/pixiBackground.ts'
 import { startWarehouseElements } from '../effects/warehouseElements.ts'
+import { startWarehouseVehicles } from '../effects/warehouseVehicles.ts'
+
+/** Временно отключённая анимация движущейся техники на главном экране */
+const WAREHOUSE_VEHICLES_ENABLED = false
 import { showPreloaderWithMinDuration } from '../utils/preloader.ts'
 import { createBackButton, createBackgroundContainer } from '../utils/domFactory.ts'
 import { createModal } from '../utils/modalFactory.ts'
@@ -54,6 +58,11 @@ export async function renderGameScreen(
 
   // Элементы склада на игровом поле (рисуются поверх фона)
   const cleanupRacks = startWarehouseElements(app)
+
+  // Движущаяся техника по складу временно отключена.
+  // Чтобы вернуть — поставьте WAREHOUSE_VEHICLES_ENABLED = true.
+  const cleanupVehicles = WAREHOUSE_VEHICLES_ENABLED ? startWarehouseVehicles(app) : () => {}
+
 
   // Верхняя панель
   const topBar = createTopBar(onBack)
@@ -136,6 +145,7 @@ export async function renderGameScreen(
 
   return () => {
     cleanupRacks()
+    cleanupVehicles()
     cleanupPixi()
     clicker.cleanup()
     stopGlobalEvents()

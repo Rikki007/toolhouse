@@ -1241,6 +1241,39 @@
   font-weight: 500;
 }
 
+/* Иконки надетого снаряжения: каска, униформа, терминал, техника */
+.shifts-personnel-card-equipment {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.shifts-personnel-card-equipment-slot {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.shifts-personnel-card-equipment-slot-filled {
+  border-style: solid;
+  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.shifts-personnel-card-equipment-image {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .shifts-personnel-card-label {
   font-size: 12px;
   font-weight: 400;
@@ -1249,14 +1282,18 @@
 }
 
 /* ===== Staff Detail Modal ===== */
+/*
+ * Оверлеи, открывающиеся поверх Pixi-canvas, намеренно без backdrop-filter:
+ * blur над WebGL заставляет Chrome пересоздавать композитный слой,
+ * из-за чего экран моргает в момент открытия модалки.
+ */
 .staff-detail-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1484,7 +1521,9 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .inventory-filter-btn-active {
@@ -1567,14 +1606,14 @@
 }
 
 /* ===== Equipment Selector Modal ===== */
+/* Без backdrop-filter — см. комментарий у .staff-detail-overlay */
 .equipment-selector-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;

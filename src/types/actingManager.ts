@@ -38,8 +38,10 @@ export interface ActingBranch {
 export interface ActingManagerState {
   /** Накопленный оффлайн-доход — он же опыт И.О. */
   xp: number
-  /** Уровень И.О., вычисляется из xp */
+  /** Уровень И.О., вычисляется из xp по шкале actingLevels.ts */
   level: number
+  /** Версия шкалы опыта: старые сейвы переводят xp в новую шкалу один раз */
+  xpScaleVersion: number
   branches: Record<ActingBranchId, number>
   /** Уровни параметров сбора жетонов (навык «Сбор жетонов») */
   tokenUpgrades: ActingTokenUpgrades
