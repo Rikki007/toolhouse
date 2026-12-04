@@ -2120,3 +2120,46 @@
     flex: 0 0 auto;
   }
 }
+
+/* ===== PWA: баннер обновления ===== */
+/*
+ * Единственное исключение из правила «absolute внутри #app»: это не экран игры,
+ * а системный баннер поверх всего. Он живёт на body и не должен исчезать
+ * при перерисовке #app (resetAppScreen делает innerHTML = "").
+ */
+.pwa-update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 300;
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--text-h);
+  font-size: 14px;
+  box-shadow: var(--shadow);
+}
+
+.pwa-update-button {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-update-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

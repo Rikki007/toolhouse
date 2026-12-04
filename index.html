@@ -10,6 +10,16 @@
     <!-- Приложение — вертикальная колонка 9:16, горизонтальная ориентация не предусмотрена -->
     <meta name="screen-orientation" content="portrait" />
     <meta name="theme-color" content="#0b0a12" />
+    <!-- ===== PWA ===== -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- Safari плохо читает манифест: ему нужны свои теги и иконка 180×180 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="apple-touch-icon" href="/pwaIcons/apple-touch-icon.png" />
     <title>ToolHouse</title>
   </head>
   <body>

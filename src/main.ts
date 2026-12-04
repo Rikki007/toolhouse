@@ -21,6 +21,7 @@ import { setTheme } from './state/settingsStore.ts'
 import { initEquipmentImages, initSkillsImages } from './assets/assetLoader.ts'
 import { showPreloader, hidePreloader } from './components/preloader.ts'
 import { initAudioFromSettings } from './state/audioManager.ts'
+import { registerServiceWorker } from './utils/pwaRegister.ts'
 
 // Инициализация изображений техники
 initEquipmentImages()
@@ -30,6 +31,9 @@ initSkillsImages()
 
 // Инициализация аудио из настроек
 initAudioFromSettings()
+
+// PWA: офлайн-режим и обновления — только в production, в dev SW ломает HMR
+if (import.meta.env.PROD) registerServiceWorker()
 
 /**
  * Режим быстрой разработки: после перезагрузки страницы сразу открывается игра —
