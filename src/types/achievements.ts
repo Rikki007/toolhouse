@@ -17,6 +17,12 @@ export interface AchievementDef {
   description: string
   /** Ключ картинки (из assetLoader) — заглушка, пока не добавлены ассеты */
   imageKey: string
+  /**
+   * Ключ легендарного комплекта (data/legendarySets.ts).
+   * Для ачивок за полный комплект картинкой служит аватар сотрудника,
+   * а в карточке показывается снаряжение набора.
+   */
+  legendarySetKey?: string
   /** Функция проверки: получает срез состояния и возвращает true, если ачивка должна быть разблокирована */
   check: (state: AppState) => boolean
 }

@@ -1555,33 +1555,23 @@
   animation: fadeIn 0.2s ease;
 }
 
+/* Оформление берём у .skill-modal-content (skills.css): рамка, фон, скругление, скролл */
 .achievement-detail-modal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 40px 24px 24px;
-  background: var(--code-bg);
-  border: 1px solid var(--accent-border);
-  border-radius: 16px;
-  max-width: 280px;
   width: 100%;
-  position: relative;
 }
 
 .achievement-detail-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  flex-shrink: 0;
 }
 
 .achievement-detail-image,
 .achievement-detail-modal .achievement-icon-placeholder {
-  width: 80px;
-  height: 80px;
+  width: 96px;
+  height: 96px;
   object-fit: contain;
+  align-self: center;
   font-size: 56px;
-  line-height: 80px;
+  line-height: 96px;
   text-align: center;
   filter: none;
   opacity: 1;
@@ -1599,6 +1589,33 @@
   color: var(--text);
   text-align: center;
   line-height: 1.4;
+}
+
+/* Снаряжение легендарного комплекта в карточке достижения */
+.achievement-set-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.achievement-set-slot {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.achievement-set-slot-image {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .achievements-info {
@@ -1657,47 +1674,6 @@
   height: 44px;
   object-fit: contain;
   pointer-events: none;
-}
-
-/* Модалка деталей ачивки */
-.achievement-detail-modal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 32px 24px 24px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--accent);
-  border-radius: 16px;
-  max-width: 280px;
-  width: 100%;
-  position: relative;
-}
-
-.achievement-detail-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
-
-.achievement-detail-image {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-}
-
-.achievement-detail-name {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-h);
-  text-align: center;
-}
-
-.achievement-detail-desc {
-  font-size: 13px;
-  color: var(--text-muted);
-  text-align: center;
-  line-height: 1.4;
 }
 
 /* Preloader */

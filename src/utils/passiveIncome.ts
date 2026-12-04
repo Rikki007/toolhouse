@@ -4,6 +4,7 @@ import type { SkillId, SkillLevel, SkillPath, SkillBranchChoices, BranchChoiceKe
 import type { Shift, ShiftStaff, ShiftsState, StaffUpgrades, MasterUpgrades } from '../types/index.ts'
 import { getStaffById, getRiggingById, getEquipmentById } from './itemLookup.ts'
 import { getStaffSpeed } from './staffUpgrades.ts'
+import { LEGENDARY_FULL_SET_BONUS, isFullLegendarySetWorn } from './legendarySets.ts'
 import { formatMoney } from './format.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
@@ -87,6 +88,7 @@ export function roundToCents(value: number): number {
 /**
  * KPI сотрудника в смене: собственная скорость (с учётом прокачки) × факторы надетого снаряжения.
  * Снаряжение без слота (null) на KPI не влияет.
+ * Легендарный сотрудник в полном персонажном комплекте получает бонус ×1.1.
  */
 export function calculateStaffKpi(staff: ShiftStaff, upgrades?: StaffUpgrades): number {
   const staffData = getStaffById(staff.id)
@@ -97,6 +99,9 @@ export function calculateStaffKpi(staff: ShiftStaff, upgrades?: StaffUpgrades): 
     if (!riggingId) continue
     kpi *= getRiggingById(riggingId)?.factor ?? 1
   }
+
+  if (isFullLegendarySetWorn(staff)) kpi *= LEGENDARY_FULL_SET_BONUS
+
   return kpi
 }
 

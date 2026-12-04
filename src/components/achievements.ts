@@ -1,8 +1,12 @@
 import { achievements } from '../data/achievements.ts'
+import type { LegendarySet } from '../data/legendarySets.ts'
 import { getAchievements, isAchievementUnlocked } from '../state/achievementsStore.ts'
-import { interfaceIconImages } from '../assets/assetLoader.ts'
+import { interfaceIconImages, pickerImages, richDriversImages } from '../assets/assetLoader.ts'
 import { createModal } from '../utils/modalFactory.ts'
 import { playSound } from '../state/audioManager.ts'
+import { getStaffById, getRiggingById } from '../utils/itemLookup.ts'
+import { getRiggingImage } from '../utils/assets.ts'
+import { LEGENDARY_FULL_SET_BONUS, getLegendarySetByKey } from '../utils/legendarySets.ts'
 
 /** Текстовая заглушка вместо картинки */
 function createPlaceholder(symbol: string): HTMLElement {
@@ -13,16 +17,30 @@ function createPlaceholder(symbol: string): HTMLElement {
 }
 
 /**
+ * Картинка ачивки.
+ * Для ачивок за легендарный комплект — аватар сотрудника,
+ * для остальных — иконка из ассетов (если она уже добавлена).
+ */
+function getAchievementImageSrc(ach: (typeof achievements)[number]): string | undefined {
+  if (ach.legendarySetKey) {
+    const set = getLegendarySetByKey(ach.legendarySetKey)
+    const staff = set ? getStaffById(set.staffId) : null
+    const src = staff?.avatar ? pickerImages[staff.avatar] || richDriversImages[staff.avatar] : ''
+    if (src) return src
+  }
+  return interfaceIconImages[ach.imageKey]
+}
+
+/**
  * Иконка ачивки: картинка из ассетов, либо текстовая заглушка,
  * если картинка ещё не добавлена (или не загрузилась).
  */
 function createAchievementVisual(
-  imageKey: string,
+  src: string | undefined,
   alt: string,
   symbol: string,
   imageClass: string
 ): HTMLElement {
-  const src = interfaceIconImages[imageKey]
   if (!src) return createPlaceholder(symbol)
 
   const img = document.createElement('img')
@@ -35,7 +53,39 @@ function createAchievementVisual(
 }
 
 /**
+ * Ряд предметов легендарного комплекта: каска, одежда и все подходящие терминалы.
+ * Картинки те же, что в карточке сотрудника в смене.
+ */
+function createLegendarySetSlots(set: LegendarySet): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'achievement-set-slots'
+
+  for (const riggingId of [set.headdress, set.uniform, ...set.tools]) {
+    const rigging = getRiggingById(riggingId)
+    if (!rigging) continue
+
+    const slot = document.createElement('div')
+    slot.className = 'achievement-set-slot'
+
+    const img = document.createElement('img')
+    img.className = 'achievement-set-slot-image'
+    img.src = getRiggingImage(rigging.image)
+    img.alt = rigging.name
+    img.title = rigging.name
+    img.draggable = false
+    img.onerror = () => img.remove()
+    slot.appendChild(img)
+
+    row.appendChild(slot)
+  }
+
+  return row
+}
+
+/**
  * Показывает модалку с деталями одной ачивки.
+ * Оформление повторяет карточку навыка (skill-modal-content):
+ * заголовок с кнопкой закрытия и тело с картинкой и описанием.
  * Оверлей вкладывается в оверлей вкладки: он удаляется вместе с ним
  * и гарантированно перекрывает game-bottom-bar.
  */
@@ -44,35 +94,78 @@ function showAchievementDetail(host: HTMLElement, ach: (typeof achievements)[num
     overlayClass: 'achievement-detail-overlay',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
-      modal.className = 'achievement-detail-modal'
+      modal.className = 'achievement-detail-modal skill-modal-content'
 
-      // Кнопка закрытия
+      // Заголовок
+      const header = document.createElement('div')
+      header.className = 'skill-modal-header'
+
+      const headerTitle = document.createElement('h3')
+      headerTitle.textContent = 'Достижение'
+      header.appendChild(headerTitle)
+
       const closeBtn = document.createElement('button')
       closeBtn.type = 'button'
-      closeBtn.className = 'modal-close-btn achievement-detail-close'
+      closeBtn.className = 'skill-modal-close achievement-detail-close'
       closeBtn.textContent = '×'
       closeBtn.addEventListener('click', () => {
         playSound('click')
         onClose()
       })
-      modal.appendChild(closeBtn)
+      header.appendChild(closeBtn)
+      modal.appendChild(header)
 
-      modal.appendChild(
-        createAchievementVisual(ach.imageKey, ach.title, '🏆', 'achievement-detail-image')
+      // Тело карточки
+      const body = document.createElement('div')
+      body.className = 'skill-modal-body'
+
+      body.appendChild(
+        createAchievementVisual(
+          getAchievementImageSrc(ach),
+          ach.title,
+          '🏆',
+          'achievement-detail-image'
+        )
       )
 
       // Название
       const name = document.createElement('div')
       name.className = 'achievement-detail-name'
       name.textContent = ach.title
-      modal.appendChild(name)
+      body.appendChild(name)
 
       // Описание
       const desc = document.createElement('div')
       desc.className = 'achievement-detail-desc'
       desc.textContent = ach.description
-      modal.appendChild(desc)
+      body.appendChild(desc)
 
+      // Легендарный комплект: снаряжение набора и бонус к KPI
+      if (ach.legendarySetKey) {
+        const set = getLegendarySetByKey(ach.legendarySetKey)
+        if (set) {
+          body.appendChild(createLegendarySetSlots(set))
+
+          const stats = document.createElement('div')
+          stats.className = 'skill-modal-stats'
+          const bonus = document.createElement('div')
+
+          const bonusLabel = document.createElement('span')
+          bonusLabel.className = 'skill-modal-label'
+          bonusLabel.textContent = 'Бонус к KPI в комплекте'
+          bonus.appendChild(bonusLabel)
+
+          const bonusValue = document.createElement('span')
+          bonusValue.className = 'skill-modal-value'
+          bonusValue.textContent = `×${LEGENDARY_FULL_SET_BONUS}`
+          bonus.appendChild(bonusValue)
+
+          stats.appendChild(bonus)
+          body.appendChild(stats)
+        }
+      }
+
+      modal.appendChild(body)
       return modal
     },
   })
@@ -117,7 +210,7 @@ export function renderAchievementsModal(): HTMLElement & { cleanup: () => void }
 
       icon.appendChild(
         createAchievementVisual(
-          ach.imageKey,
+          unlockedState ? getAchievementImageSrc(ach) : undefined,
           unlockedState ? ach.title : '???',
           unlockedState ? '🏆' : '🔒',
           'achievement-icon-image'

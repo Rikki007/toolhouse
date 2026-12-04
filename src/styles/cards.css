@@ -627,6 +627,8 @@
 }
 
 /* ===== Shifts Modal ===== */
+/* Полноэкранная модалка закрывает оверлей целиком, поэтому blur на нём
+ * не виден, но создаёт лишний композитный слой (см. комментарий у .staff-detail-overlay). */
 .shifts-modal-overlay {
   position: fixed;
   top: 0;
@@ -634,7 +636,6 @@
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -938,6 +939,7 @@
 }
 
 /* ===== Shifts Personnel Modal ===== */
+/* Blur не виден (модалка полноэкранная) — убираем ради композитного слоя */
 .shifts-personnel-overlay {
   position: fixed;
   top: 0;
@@ -945,7 +947,6 @@
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1286,6 +1287,11 @@
  * Оверлеи, открывающиеся поверх Pixi-canvas, намеренно без backdrop-filter:
  * blur над WebGL заставляет Chrome пересоздавать композитный слой,
  * из-за чего экран моргает в момент открытия модалки.
+ *
+ * Анимации появления здесь тоже нет: модалка полноэкранная и открывается
+ * поверх другой полноэкранной модалки (персонал смены). Пока она проявлялась
+ * из прозрачности, сквозь неё на мгновение был виден предыдущий экран —
+ * если тот был проскроллен, это выглядело как моргание.
  */
 .staff-detail-overlay {
   position: fixed;
@@ -1298,7 +1304,6 @@
   align-items: center;
   justify-content: center;
   z-index: 700;
-  animation: fadeIn 0.2s ease-out;
 }
 
 .staff-detail-modal {
@@ -1313,7 +1318,6 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-  animation: slideUp 0.25s ease-out;
 }
 
 .staff-detail-modal-header {

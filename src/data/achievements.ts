@@ -3,6 +3,7 @@ import type { AppState } from '../state/state.ts'
 import type { SkillPath, BranchChoiceKey } from '../types/skills.ts'
 import type { ShiftStaff } from '../types/equipment.ts'
 import { LEGENDARY_SETS, type LegendarySet } from './legendarySets.ts'
+import { isFullLegendarySetWorn } from '../utils/legendarySets.ts'
 
 // ==================== Уровень игрока ====================
 function getPlayerLevel(state: AppState): number {
@@ -276,7 +277,7 @@ function isCorporateUniversity(state: AppState): boolean {
 
 /**
  * Надет ли на легендарного сотрудника в любой смене его полный персонажный комплект.
- * Сотрудник ищется по id, у надетого снаряжения проверяются каска, одежда и терминал.
+ * Сотрудник ищется по id, условие комплекта — общее с бонусом к KPI (utils/legendarySets.ts).
  */
 function isLegendarySetWorn(state: AppState, set: LegendarySet): boolean {
   for (const key of ['first', 'second', 'third', 'fourth'] as const) {
@@ -286,13 +287,7 @@ function isLegendarySetWorn(state: AppState, set: LegendarySet): boolean {
         // Старые сейвы могли хранить сотрудника строкой без слотов
         if (typeof member === 'string') continue
         if (member.id !== set.staffId) continue
-
-        const { headdress, uniform, tool } = member.slots
-        if (headdress !== set.headdress) continue
-        if (uniform !== set.uniform) continue
-        if (tool === null || !set.tools.includes(tool)) continue
-
-        return true
+        if (isFullLegendarySetWorn(member)) return true
       }
     }
   }
@@ -671,6 +666,7 @@ export const achievements: AchievementDef[] = [
     title: set.title,
     description: `На сотрудника «${set.staffName}» в смене надет его полный персонажный комплект: каска, одежда и терминал.`,
     imageKey: `achievements/legend_set_${set.key}`,
+    legendarySetKey: set.key,
     check: (state: AppState) => isLegendarySetWorn(state, set),
   })),
 
