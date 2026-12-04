@@ -10,14 +10,24 @@
     <!-- Приложение — вертикальная колонка 9:16, горизонтальная ориентация не предусмотрена -->
     <meta name="screen-orientation" content="portrait" />
     <meta name="theme-color" content="#0b0a12" />
+    <!-- ===== PWA ===== -->
+    <link rel="manifest" href="/toolhouse/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- Safari плохо читает манифест: ему нужны свои теги и иконка 180×180 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="apple-touch-icon" href="/toolhouse/pwaIcons/apple-touch-icon.png" />
     <title>ToolHouse</title>
-    <script type="module" crossorigin src="/toolhouse/assets/index-DxdDIWDq.js"></script>
+    <script type="module" crossorigin src="/toolhouse/assets/index-RxdtLF4y.js"></script>
     <link rel="modulepreload" crossorigin href="/toolhouse/assets/Geometry-Dq1XhST0.js">
     <link rel="modulepreload" crossorigin href="/toolhouse/assets/Filter-Ds365rBH.js">
     <link rel="modulepreload" crossorigin href="/toolhouse/assets/canvasUtils-dIZP2l5D.js">
     <link rel="modulepreload" crossorigin href="/toolhouse/assets/GCManagedHash-BJdUkAtW.js">
     <link rel="modulepreload" crossorigin href="/toolhouse/assets/RenderTargetSystem-ChFwSOb8.js">
-    <link rel="stylesheet" crossorigin href="/toolhouse/assets/index-DT_Ia9s7.css">
+    <link rel="stylesheet" crossorigin href="/toolhouse/assets/index-BGwT3XL9.css">
   </head>
   <body>
     <div id="app"></div>
