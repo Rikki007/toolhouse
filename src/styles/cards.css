@@ -1,6 +1,6 @@
 /* ===== News Ticker ===== */
 .news-ticker {
-  position: fixed;
+  position: absolute;
   bottom: 3rem;
   left: 0;
   right: 0;
@@ -8,7 +8,6 @@
   padding: 8px 0;
   z-index: 1000;
   overflow: hidden;
-  backdrop-filter: blur(4px);
   height: 36px;
   display: flex;
   align-items: center;
@@ -234,7 +233,7 @@
 
 /* ===== Shop Expanded Card ===== */
 .shop-expanded-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -595,7 +594,7 @@
 }
 
 .minigame-earn-notification {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -628,9 +627,10 @@
 
 /* ===== Shifts Modal ===== */
 /* Полноэкранная модалка закрывает оверлей целиком, поэтому blur на нём
- * не виден, но создаёт лишний композитный слой (см. комментарий у .staff-detail-overlay). */
+ * не виден, но создаёт лишний композитный слой (см. комментарий у .staff-detail-overlay).
+ * Позиционирование absolute — по стандарту колонки #app (variables.css). */
 .shifts-modal-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -941,7 +941,7 @@
 /* ===== Shifts Personnel Modal ===== */
 /* Blur не виден (модалка полноэкранная) — убираем ради композитного слоя */
 .shifts-personnel-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -1294,7 +1294,7 @@
  * если тот был проскроллен, это выглядело как моргание.
  */
 .staff-detail-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -1459,13 +1459,12 @@
 
 /* ===== Inventory Modal ===== */
 .inventory-modal-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1612,7 +1611,7 @@
 /* ===== Equipment Selector Modal ===== */
 /* Без backdrop-filter — см. комментарий у .staff-detail-overlay */
 .equipment-selector-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -1780,13 +1779,12 @@
 
 /* ===== Модалка новостей ===== */
 .news-modal-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1968,10 +1966,9 @@
 }
 
 .staff-token-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;

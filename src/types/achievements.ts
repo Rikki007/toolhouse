@@ -15,7 +15,7 @@ export interface AchievementDef {
   title: string
   /** Описание */
   description: string
-  /** Ключ картинки (из assetLoader) — заглушка, пока не добавлены ассеты */
+  /** Ключ картинки: achievementImages в src/assets/assetLoader.ts */
   imageKey: string
   /**
    * Ключ легендарного комплекта (data/legendarySets.ts).

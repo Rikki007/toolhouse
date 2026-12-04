@@ -107,7 +107,7 @@
 
 /* Error modal */
 .error-modal-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
@@ -156,7 +156,7 @@
 
 /* Confirm modal */
 .confirm-modal-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
@@ -460,7 +460,7 @@
 
 /* Shift selector modal */
 .shift-selector-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
@@ -571,7 +571,7 @@
 
 /* Modal overlay */
 .game-modal-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
@@ -637,7 +637,7 @@
 
 /* ===== Модалка И.О. ===== */
 .acting-modal-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(6, 4, 12, 0.88);
   display: flex;
@@ -1073,7 +1073,7 @@
 
 /* Модалка навыка */
 .acting-skill-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
@@ -1291,7 +1291,7 @@
 
 /* Карточка профиля И.О. */
 .acting-profile-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
@@ -1421,62 +1421,6 @@
   font-size: 15px;
 }
 
-/* Сетка иконок достижений */
-.achievements-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 64px);
-  justify-content: center;
-  gap: 12px;
-}
-
-/* Закрытая ачивка: приглушённая, не кликабельна */
-.achievement-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  box-sizing: border-box;
-  border: 1px dashed rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  cursor: default;
-}
-
-.achievement-icon-image {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  pointer-events: none;
-  filter: grayscale(1) brightness(0.6);
-  opacity: 0.45;
-}
-
-/* Открытая ачивка: цветная, кликабельна */
-.achievement-icon-unlocked {
-  border: 1px solid var(--accent-border);
-  background: var(--accent-bg);
-  cursor: pointer;
-  transition:
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-
-@media (hover: hover) {
-  .achievement-icon-unlocked:hover {
-    transform: scale(1.08);
-    box-shadow: 0 0 10px var(--accent-border);
-  }
-}
-
-.achievements-empty {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-/* Сетка иконок достижений */
 .achievements-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 64px);
@@ -1494,7 +1438,9 @@
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-secondary);
+  background: var(--code-bg);
+  filter: grayscale(1) brightness(0.65);
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -1503,14 +1449,14 @@
   height: 44px;
   object-fit: contain;
   pointer-events: none;
-  filter: grayscale(1) brightness(0.6);
-  opacity: 0.45;
 }
 
 /* Открытая ачивка: цветная, кликабельна */
 .achievement-icon-unlocked {
-  border-color: var(--accent);
-  background: rgba(170, 59, 255, 0.06);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  filter: none;
+  opacity: 1;
   cursor: pointer;
   transition:
     transform 0.12s,
@@ -1520,20 +1466,15 @@
 @media (hover: hover) {
   .achievement-icon-unlocked:hover {
     transform: scale(1.08);
-    box-shadow: 0 0 10px rgba(170, 59, 255, 0.35);
+    box-shadow: 0 0 10px var(--accent-border);
   }
-}
-
-.achievement-icon-unlocked .achievement-icon-image {
-  filter: none;
-  opacity: 1;
 }
 
 /* Заглушка, пока для ачивки нет картинки */
 .achievement-icon-placeholder {
   font-size: 26px;
   line-height: 1;
-  filter: grayscale(1) brightness(0.6);
+  filter: grayscale(1) brightness(0.65);
   opacity: 0.45;
 }
 
@@ -1618,67 +1559,9 @@
   pointer-events: none;
 }
 
-.achievements-info {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.achievements-empty {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-/* Сетка иконок достижений */
-.achievements-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 12px;
-}
-
-.achievement-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-secondary);
-  filter: grayscale(1) brightness(0.45);
-  opacity: 0.6;
-  cursor: default;
-}
-
-.achievement-icon-unlocked {
-  border-color: var(--accent);
-  background: rgba(170, 59, 255, 0.06);
-  filter: none;
-  opacity: 1;
-  cursor: pointer;
-  transition:
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-
-@media (hover: hover) {
-  .achievement-icon-unlocked:hover {
-    transform: scale(1.08);
-    box-shadow: 0 0 10px rgba(170, 59, 255, 0.35);
-  }
-}
-
-.achievement-icon-image {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  pointer-events: none;
-}
-
 /* Preloader */
 .game-preloader {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: var(--bg);
   display: flex;
@@ -1775,7 +1658,7 @@
 
 /* Shop overlay */
 .shop-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
@@ -1990,7 +1873,7 @@
 
 /* ===== Стартовое приветствие И.О. ===== */
 .intro-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   align-items: flex-end;

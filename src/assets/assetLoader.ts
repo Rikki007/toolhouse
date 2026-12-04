@@ -857,3 +857,79 @@ import f11 from './lootBox/f11.png'
 import f12 from './lootBox/f12.png'
 
 export const lootBoxFrames = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12]
+
+/**
+ * Картинки достижений (ключ — AchievementDef.imageKey из data/achievements.ts).
+ * Специальных иконок для ачивок не рисовали: используются уже загруженные ассеты,
+ * поэтому вес сборки не увеличивается.
+ * Для ачивок за легендарный комплект картинкой служит аватар сотрудника
+ * (см. components/achievements.ts), поэтому их здесь нет.
+ */
+export const achievementImages: Record<string, string> = {
+  // ===== Клики: монета в разных кадрах анимации =====
+  'achievements/clicks_1': frame1,
+  'achievements/clicks_2': frame3,
+  'achievements/clicks_3': frame5,
+  'achievements/clicks_4': frame7,
+  'achievements/clicks_5': frame10,
+
+  // ===== Деньги: от отчётности до золотой короны =====
+  'achievements/money_1': financialStatementsImg,
+  'achievements/money_2': expenseControlImg,
+  'achievements/money_3': investmentPortfolioImg,
+  'achievements/money_4': cryptographyImg,
+  'achievements/money_5': tokenRoyal,
+
+  // ===== Уровни игрока: значки мастеров 1-5 =====
+  'achievements/level_1': masterLevelFirst,
+  'achievements/level_2': masterLevelSecond,
+  'achievements/level_3': masterLevelThird,
+  'achievements/level_4': masterLevelFourth,
+  'achievements/level_5': masterLevelFifth,
+
+  // ===== Режим работы с людьми =====
+  'achievements/regime_absolute_paragon': digitalFreedomImg,
+  'achievements/regime_paragon': freedomAndTrustImg,
+  'achievements/regime_balanced': auditImg,
+  'achievements/regime_renegade': oversightAndControlImg,
+  'achievements/regime_absolute_renegade': totalitarianCollectiveImg,
+
+  // ===== Ведение бизнеса =====
+  'achievements/business_absolute_legal': fairCompetitionImg,
+  'achievements/business_legal': transparentReportingImg,
+  'achievements/business_balanced': marketingAnalyticsImg,
+  'achievements/business_dark': aggressiveMarketingImg,
+  'achievements/business_absolute_dark': globalMonopolyImg,
+
+  // ===== Кросс-ачивки =====
+  'achievements/cross_big_brother': digitalSurveillanceImg,
+  'achievements/cross_digital_prison': totalControlMovementsImg,
+  'achievements/cross_panopticon': panopticonProtocolImg,
+  'achievements/cross_glass_office': transparentInspectionImg,
+  'achievements/cross_free_corporation': independentCollectiveImg,
+  'achievements/cross_utopia': empireOfTrustImg,
+  'achievements/cross_honest_empire': customerRetentionImg,
+  'achievements/cross_financial_pyramid': financialDiktatImg,
+  'achievements/cross_shadow_offshore': offBooksCashImg,
+  'achievements/cross_scandal': spamMailingImg,
+  'achievements/cross_double_bottom': doubleBookKeepingImg,
+  'achievements/cross_trade_union': protectionEmployeeRightsImg,
+  'achievements/cross_conveyor': explanatoryImg,
+  'achievements/cross_carrot_and_stick': loyaltyRewardSystemImg,
+  'achievements/cross_smart_warehouse': implementationWMSImg,
+  'achievements/cross_total_automation': automationImg,
+  'achievements/cross_crisis_management': crisisCenterImg,
+  'achievements/cross_ai_synergy': aiAssistantImg,
+  'achievements/cross_ai_overseer': aiBehaviorAnalysisImg,
+  'achievements/cross_corporate_university': corporateUniversityImg,
+  'achievements/cross_dystopia': corporatePointsSystemImg,
+
+  // ===== Тематические смены: каскетки клубов и аватары «лиц» команды =====
+  'achievements/team_blue_shift': picker28,
+  'achievements/team_manchester_united': helmet05,
+  'achievements/team_avangard': helmet04,
+  'achievements/team_manchester_derby': shiftsIcon,
+  'achievements/team_manchester_city': helmet13,
+  'achievements/team_the_boys': picker31,
+  'achievements/team_mortal_kombat': picker34,
+}

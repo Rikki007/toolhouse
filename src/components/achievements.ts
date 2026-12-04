@@ -1,7 +1,12 @@
 import { achievements } from '../data/achievements.ts'
 import type { LegendarySet } from '../data/legendarySets.ts'
 import { getAchievements, isAchievementUnlocked } from '../state/achievementsStore.ts'
-import { interfaceIconImages, pickerImages, richDriversImages } from '../assets/assetLoader.ts'
+import {
+  achievementImages,
+  interfaceIconImages,
+  pickerImages,
+  richDriversImages,
+} from '../assets/assetLoader.ts'
 import { createModal } from '../utils/modalFactory.ts'
 import { playSound } from '../state/audioManager.ts'
 import { getStaffById, getRiggingById } from '../utils/itemLookup.ts'
@@ -18,10 +23,14 @@ function createPlaceholder(symbol: string): HTMLElement {
 
 /**
  * Картинка ачивки.
- * Для ачивок за легендарный комплект — аватар сотрудника,
- * для остальных — иконка из ассетов (если она уже добавлена).
+ * Сначала — явный маппинг achievementImages (взяты уже загруженные в игру ассеты),
+ * для ачивок за легендарный комплект — аватар сотрудника,
+ * в конце — иконка интерфейса с тем же ключом.
  */
 function getAchievementImageSrc(ach: (typeof achievements)[number]): string | undefined {
+  const mapped = achievementImages[ach.imageKey]
+  if (mapped) return mapped
+
   if (ach.legendarySetKey) {
     const set = getLegendarySetByKey(ach.legendarySetKey)
     const staff = set ? getStaffById(set.staffId) : null
@@ -208,9 +217,10 @@ export function renderAchievementsModal(): HTMLElement & { cleanup: () => void }
         icon.title = ach.title
       }
 
+      // Закрытые ачивки показывают силуэт картинки: CSS приглушает весь контейнер
       icon.appendChild(
         createAchievementVisual(
-          unlockedState ? getAchievementImageSrc(ach) : undefined,
+          getAchievementImageSrc(ach),
           unlockedState ? ach.title : '???',
           unlockedState ? '🏆' : '🔒',
           'achievement-icon-image'

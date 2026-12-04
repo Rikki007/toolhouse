@@ -235,7 +235,10 @@ function showLevelModal(skillId: Skill['id'], level: SkillPlainLevel): void {
   content.appendChild(body)
   modal.appendChild(overlay)
   modal.appendChild(content)
-  document.body.appendChild(modal)
+  // Модалка живёт внутри колонки приложения, как и остальные окна игры:
+  // оверлей позиционируется absolute по #app, а не по всему окну браузера.
+  const modalHost = document.getElementById('app') ?? document.body
+  modalHost.appendChild(modal)
 
   const closeModal = () => {
     for (const cleanup of cleanups) cleanup()
@@ -333,7 +336,10 @@ function showBranchOptionModal(
   content.appendChild(body)
   modal.appendChild(overlay)
   modal.appendChild(content)
-  document.body.appendChild(modal)
+  // Модалка живёт внутри колонки приложения, как и остальные окна игры:
+  // оверлей позиционируется absolute по #app, а не по всему окну браузера.
+  const modalHost = document.getElementById('app') ?? document.body
+  modalHost.appendChild(modal)
 
   const closeModal = () => {
     for (const cleanup of cleanups) cleanup()

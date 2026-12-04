@@ -1,22 +1,24 @@
 /* ===== About Screen ===== */
 .about-screen {
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   gap: 27svh;
-  padding: 3svh 0 0 0;
+  padding: 3svh 20px 0;
   min-height: 70svh;
   position: relative;
 }
 
 .about-screen-head {
-  width: 97%;
+  /* Родитель центрирует дочерние блоки, поэтому head растягиваем на всю ширину */
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 0 0 3%;
+  padding: 0;
 
 }
 
@@ -113,11 +115,7 @@
   }
 }
 
-@media screen and (max-width: 600px) {
-  .about-card {
-    max-width: 90%;
-  }
-}
+/* Боковые поля обеспечивает padding .about-screen, отдельный max-width не нужен */
 
 @media screen and (max-width: 430px) {
   .about-screen{

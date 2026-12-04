@@ -465,7 +465,7 @@
 /* ===== Skill Modal (покупка уровня / выбор ветки) ===== */
 
 .skill-modal {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -627,7 +627,7 @@
 /* ===== Skill Analysis Modal: окно анализа закрытых разветвлений ===== */
 
 .skill-analysis-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -996,7 +996,7 @@
 
 /* ===== Концовка ===== */
 .skill-ending-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.78);
   display: flex;
