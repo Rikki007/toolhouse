@@ -1,14 +1,21 @@
 import { Application, Assets, Sprite, Texture, Ticker } from 'pixi.js'
 
 // Статические импорты картинок — Vite хэширует их в dist/
-import forkliftSlowUrl from '../assets/forklifts/forkliftSlow.png'
-import pickerSlowUrl from '../assets/orderPickers/pickerSlow.png'
+// Импорт нужен только для активных маршрутов: noUnusedLocals не любит незадействованные
+import vehicle02 from '../assets/racks/vehicle02.png'
+import vehicle01 from '../assets/racks/vehicle01.png'
+import vehicle03 from '../assets/racks/vehicle03.png'
+import vehicle06 from '../assets/racks/vehicle06.png'
 
 /**
  * Движущаяся техника по складу.
- * Техника появляется в точке from, едет в сторону точки to
- * и исчезает, только полностью выйдя за границу экрана.
- * Работает по той же схеме, что и carAnimation.ts (спавн, ticker, очистка).
+ *
+ * Анимация не идёт непрерывно: одна машина запускается по событию (trigger).
+ * Случайно выбирается маршрут из warehouseVehicleRoutes, техника появляется
+ * в from и едет в сторону to, пока целиком не выйдет за границу экрана.
+ * После этого она уничтожается и следующая не запускается — ждёт следующего
+ * trigger. Так транспорт не возникает на глазах у игрока: запуск происходит
+ * в момент нажатия кнопки закрытия модалки, пока игровое поле скрыто.
  */
 
 /** Точка на экране в долях: 0 — левый/верхний край, 1 — правый/нижний */
@@ -40,34 +47,22 @@ export interface WarehouseVehicleRoute {
   speed: number
   /** Ширина спрайта в долях от диагонали экрана (нормирована под 9:21) */
   width: number
-  /** Поворот в градусах, по умолчанию 0 */
-  rotation?: number
-  /**
-   * Зеркальное отражение по горизонтали.
-   * По умолчанию отражает автоматически, если точка to левее точки from.
-   */
-  flipX?: boolean
+  /** Зеркалить картинку по горизонтали, по умолчанию false */
+  flipped?: boolean
+  /** Угол поворота картинки в градусах (по часовой стрелке), по умолчанию 0 */
+  angle?: number
   /** Слой отрисовки: больше — выше (фон лежит на 0) */
   z?: number
   /** Относительная вероятность выбора маршрута при спавне, по умолчанию 1 */
   weight?: number
 }
 
-export interface WarehouseVehiclesOptions {
-  /** Пауза между спавнами в секундах: [мин, макс], по умолчанию [3, 7] */
-  spawnGap?: [number, number]
-  /** Сколько техники может ехать одновременно, по умолчанию 2 */
-  maxActive?: number
-}
-
-/** Едущий объект */
+/** Едущая машина */
 interface ActiveVehicle {
   sprite: Sprite
   route: WarehouseVehicleRoute
   /** Секунды в пути */
   elapsed: number
-  /** Отражать ли спрайт по горизонтали */
-  flipped: boolean
 }
 
 /**
@@ -76,20 +71,154 @@ interface ActiveVehicle {
  */
 export const warehouseVehicleRoutes: WarehouseVehicleRoute[] = [
   {
-    url: forkliftSlowUrl,
-    from: { x: 0.92, y: 0.87 },
-    to: { x: 0.2, y: 0.83 },
-    speed: 0.06,
-    width: 0.075,
-    z: 120,
+    url: vehicle01,
+    from: { x: 0.83, y: 0.9 },
+    to: { x: 0.28, y: 0.748 },
+    speed: 0.04,
+    width: 0.082,
+    z: 60,
+    flipped: true,
+    angle: 0,
   },
   {
-    url: pickerSlowUrl,
-    from: { x: 0.16, y: 0.84 },
-    to: { x: 0.78, y: 0.86 },
-    speed: 0.05,
-    width: 0.07,
-    z: 125,
+    url: vehicle01,
+    from: { x: 0.75, y: 0.83 },
+    to: { x: 0.915, y: 0.78 },
+    speed: 0.04,
+    width: 0.082,
+    z: 60,
+    flipped: false,
+    angle: -5,
+  },
+  {
+    url: vehicle01,
+    from: { x: 0.525, y: 0.765 },
+    to: { x: 0.94, y: 0.645 },
+    speed: 0.04,
+    width: 0.082,
+    z: 60,
+    flipped: false,
+    angle: -5,
+  },
+  {
+    url: vehicle01,
+    from: { x: 0.31, y: 0.695 },
+    to: { x: 0.895, y: 0.545 },
+    speed: 0.04,
+    width: 0.082,
+    z: 60,
+    flipped: false,
+    angle: -5,
+  },
+  {
+    url: vehicle06,
+    from: { x: 0.81, y: 0.47 },
+    to: { x: 0.13, y: 0.63 },
+    speed: 0.04,
+    width: 0.08,
+    z: 60,
+    flipped: false,
+    angle: -5,
+  },
+  {
+    url: vehicle01,
+    from: { x: 0.81, y: 0.47 },
+    to: { x: 0.13, y: 0.63 },
+    speed: 0.04,
+    width: 0.08,
+    z: 60,
+    flipped: false,
+    angle: -5,
+  },
+  {
+    url: vehicle02,
+    from: { x: 0.81, y: 0.47 },
+    to: { x: 0.14, y: 0.635 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: false,
+    angle: 2,
+  },
+  {
+    url: vehicle03,
+    from: { x: 0.81, y: 0.47 },
+    to: { x: 0.14, y: 0.635 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: false,
+    angle: 2,
+  },
+  {
+    url: vehicle03,
+    from: { x: 0.79, y: 0.395 },
+    to: { x: 0.04, y: 0.55 },
+    speed: 0.04,
+    width: 0.077,
+    z: 100,
+    flipped: false,
+    angle: 2,
+  },
+  {
+    url: vehicle02,
+    from: { x: 0.79, y: 0.395 },
+    to: { x: 0.04, y: 0.55 },
+    speed: 0.04,
+    width: 0.077,
+    z: 100,
+    flipped: false,
+    angle: 6,
+  },
+  {
+    url: vehicle01,
+    from: { x: 0.78, y: 0.39 },
+    to: { x: 0.04, y: 0.55 },
+    speed: 0.04,
+    width: 0.077,
+    z: 100,
+    flipped: false,
+    angle: 6,
+  },
+  {
+    url: vehicle02,
+    from: { x: 0.02, y: 0.64 },
+    to: { x: 0.87, y: 0.88 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: true,
+    angle: 0,
+  },
+  {
+    url: vehicle03,
+    from: { x: 0.02, y: 0.64 },
+    to: { x: 0.87, y: 0.88 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: true,
+    angle: 0,
+  },
+  {
+    url: vehicle02,
+    from: { x: 0.75, y: 0.38 },
+    to: { x: 0.98, y: 0.43 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: true,
+    angle: -5,
+  },
+  {
+    url: vehicle03,
+    from: { x: 0.75, y: 0.38 },
+    to: { x: 0.98, y: 0.43 },
+    speed: 0.04,
+    width: 0.077,
+    z: 60,
+    flipped: true,
+    angle: -5,
   },
 ]
 
@@ -97,28 +226,33 @@ export const warehouseVehicleRoutes: WarehouseVehicleRoute[] = [
 const BASE_ASPECT = 9 / 21
 const DIAG_BASE = Math.sqrt(1 + 1 / (BASE_ASPECT * BASE_ASPECT))
 
-const DEFAULT_SPAWN_GAP: [number, number] = [3, 7]
-const DEFAULT_MAX_ACTIVE = 2
+/**
+ * Управление анимацией техники.
+ * trigger запускает одну поездку, cleanup останавливает анимацию и чистит текстуры.
+ */
+export interface WarehouseVehiclesHandle {
+  /** Запустить одну поездку. Пока едет машина, повторные вызовы игнорируются */
+  trigger: () => void
+  /** Остановить анимацию и выгрузить текстуры */
+  cleanup: () => void
+}
 
 /**
- * Запускает движение техники поверх фона игрового экрана.
+ * Запускает систему анимации техники поверх фона игрового экрана.
+ * Сама по себе ничего не показывает: первая машина появится после trigger().
  * @param app приложение Pixi, на котором уже лежит фон
  * @param routes маршруты, по умолчанию warehouseVehicleRoutes
- * @param options пауза между спавнами и лимит одновременно едущих
- * @returns функция остановки анимации и выгрузки текстур
+ * @returns handle с методами trigger и cleanup
  */
 export function startWarehouseVehicles(
   app: Application,
   routes: WarehouseVehicleRoute[] = warehouseVehicleRoutes,
-  options: WarehouseVehiclesOptions = {},
-): () => void {
-  const spawnGap = options.spawnGap ?? DEFAULT_SPAWN_GAP
-  const maxActive = options.maxActive ?? DEFAULT_MAX_ACTIVE
-
+): WarehouseVehiclesHandle {
   const textures = new Map<string, Texture>()
-  const active: ActiveVehicle[] = []
   const loadedUrls: string[] = []
-  let nextSpawnTime: number | null = null
+  let current: ActiveVehicle | null = null
+  /** Запрошен запуск, но текстуры ещё грузятся — спавн ждёт следующего тика */
+  let pending = false
   let disposed = false
 
   /**
@@ -140,7 +274,7 @@ export function startWarehouseVehicles(
 
   /** Пересчитывает размер, поворот и позицию спрайта под текущий экран */
   const applyTransform = (car: ActiveVehicle, winW: number, winH: number): void => {
-    const { route, elapsed, flipped, sprite } = car
+    const { route, elapsed, sprite } = car
 
     // anchor 0.5 — x/y задают центр спрайта
     sprite.anchor.set(0.5)
@@ -149,10 +283,11 @@ export function startWarehouseVehicles(
     const textureWidth = sprite.texture.width
     if (textureWidth > 0) {
       const scale = (diag * route.width) / (textureWidth * DIAG_BASE)
-      sprite.scale.set(flipped ? -scale : scale, scale)
+      // Отрицательный scaleX зеркалит спрайт вокруг центра (anchor 0.5)
+      sprite.scale.set(route.flipped ? -scale : scale, scale)
     }
 
-    sprite.rotation = ((route.rotation ?? 0) * Math.PI) / 180
+    sprite.rotation = ((route.angle ?? 0) * Math.PI) / 180
     sprite.zIndex = route.z ?? 100
 
     // Пройденный путь: speed — доля диагонали экрана в секунду
@@ -188,57 +323,51 @@ export function startWarehouseVehicles(
     return available[available.length - 1]
   }
 
-  const spawnVehicle = (winW: number, winH: number): void => {
-    if (disposed || active.length >= maxActive) return
+  /** Ставит на экран случайную машину. false — маршрут/текстура ещё недоступны */
+  const spawnNext = (winW: number, winH: number): boolean => {
+    if (disposed || current) return false
 
     const route = pickRoute()
-    if (!route) return
-
-    const texture = textures.get(route.url)
-    if (!texture) return
+    const texture = route ? textures.get(route.url) : undefined
+    if (!route || !texture) return false
 
     const sprite = new Sprite(texture)
-    const flipped = route.flipX ?? route.to.x < route.from.x
-    const car: ActiveVehicle = { sprite, route, elapsed: 0, flipped }
-
-    applyTransform(car, winW, winH)
-    active.push(car)
+    current = { sprite, route, elapsed: 0 }
+    applyTransform(current, winW, winH)
     app.stage.addChild(sprite)
+    return true
   }
 
-  const despawn = (index: number): void => {
-    const car = active[index]
-    app.stage.removeChild(car.sprite)
-    car.sprite.destroy()
-    active.splice(index, 1)
+  /** Снимает текущую машину со сцены */
+  const destroyCurrent = (): void => {
+    if (!current) return
+    app.stage.removeChild(current.sprite)
+    current.sprite.destroy()
+    current = null
   }
 
   const tickerCallback = (ticker: Ticker): void => {
-    // lastTime — абсолютный timestamp, а не дельта кадра (см. carAnimation.ts)
-    const elapsedSec = ticker.lastTime / 1000
     const deltaSec = ticker.deltaMS / 1000
+    // Размеры области отрисовки (вертикальная колонка #app), а не окна браузера
     const winW = app.screen.width
     const winH = app.screen.height
 
-    // Первый тик только планирует следующий спавн: стартовая техника уже создана при запуске
-    if (nextSpawnTime === null) {
-      nextSpawnTime = elapsedSec + spawnGap[0] + Math.random() * (spawnGap[1] - spawnGap[0])
-    } else if (elapsedSec >= nextSpawnTime) {
-      spawnVehicle(winW, winH)
-      nextSpawnTime = elapsedSec + spawnGap[0] + Math.random() * (spawnGap[1] - spawnGap[0])
+    // Свободно: запускаем, только если был запрос trigger()
+    if (!current) {
+      if (pending && spawnNext(winW, winH)) {
+        pending = false
+      }
+      return
     }
 
-    // Позиции считаются из долей экрана каждый кадр, поэтому ресайз не требует
-    // отдельного обработчика: техника сама ложится на новую геометрию.
-    for (let i = active.length - 1; i >= 0; i--) {
-      const car = active[i]
-      car.elapsed += deltaSec
-      applyTransform(car, winW, winH)
+    // Позиция считается из долей экрана каждый кадр, поэтому отдельный
+    // обработчик ресайза не нужен: машина сама ложится на новую геометрию.
+    current.elapsed += deltaSec
+    applyTransform(current, winW, winH)
 
-      // Техника живёт, пока целиком не окажется за границей экрана
-      if (isOutOfBounds(car.sprite, winW, winH)) {
-        despawn(i)
-      }
+    // Съехала с экрана — умирает. Следующая поездка только по новому trigger()
+    if (isOutOfBounds(current.sprite, winW, winH)) {
+      destroyCurrent()
     }
   }
 
@@ -262,7 +391,6 @@ export function startWarehouseVehicles(
     // Сортировка по zIndex: техника поверх статичных элементов и фона
     app.stage.sortableChildren = true
 
-    spawnVehicle(app.screen.width, app.screen.height)
     app.ticker.add(tickerCallback)
   }
 
@@ -270,24 +398,29 @@ export function startWarehouseVehicles(
     console.error('❌ Ошибка запуска анимации техники склада:', error)
   })
 
-  return () => {
+  const trigger = (): void => {
+    // Пока едет машина или запуск уже запрошен — второй не нужен
+    if (disposed || current || pending) return
+    pending = true
+  }
+
+  const cleanup = (): void => {
     disposed = true
+    pending = false
 
     if (app.ticker) {
       app.ticker.remove(tickerCallback)
     }
 
     if (app.stage) {
-      for (const car of active) {
-        app.stage.removeChild(car.sprite)
-        car.sprite.destroy()
-      }
+      destroyCurrent()
     }
-    active.length = 0
 
     // Освобождаем из кеша только то, что загрузили сами
     for (const url of loadedUrls) {
       void Assets.unload(url)
     }
   }
+
+  return { trigger, cleanup }
 }

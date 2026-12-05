@@ -11,7 +11,7 @@ import { startWarehouseElements } from '../effects/warehouseElements.ts'
 import { startWarehouseVehicles } from '../effects/warehouseVehicles.ts'
 
 /** Временно отключённая анимация движущейся техники на главном экране */
-const WAREHOUSE_VEHICLES_ENABLED = false
+const WAREHOUSE_VEHICLES_ENABLED = true
 import { showPreloaderWithMinDuration } from '../utils/preloader.ts'
 import { createBackButton, createBackgroundContainer } from '../utils/domFactory.ts'
 import { createModal } from '../utils/modalFactory.ts'
@@ -59,9 +59,38 @@ export async function renderGameScreen(
   // Элементы склада на игровом поле (рисуются поверх фона)
   const cleanupRacks = startWarehouseElements(app)
 
-  // Движущаяся техника по складу временно отключена.
-  // Чтобы вернуть — поставьте WAREHOUSE_VEHICLES_ENABLED = true.
-  const cleanupVehicles = WAREHOUSE_VEHICLES_ENABLED ? startWarehouseVehicles(app) : () => {}
+  // Движущаяся техника по складу. Запускается не сама по себе, а по trigger()
+  // при нажатии кнопок закрытия модалок — тогда машина уже едет,
+  // когда игровое поле снова становится видимым.
+  const vehicles = WAREHOUSE_VEHICLES_ENABLED ? startWarehouseVehicles(app) : null
+
+  /**
+   * Кнопки, нажатие на которые запускает проезд техники по складу.
+   * Событие слушаем в capture-фазе, поэтому trigger срабатывает до того,
+   * как обработчик кнопки закроет окно.
+   */
+  const VEHICLE_TRIGGER_SELECTOR = [
+    '.game-modal-close',        // магазин, отделы, ачивки
+    '.inventory-modal-close',   // инвентарь
+    '.shifts-modal-close',      // рабочие смены
+    '.news-modal-close',        // новости
+    '.acting-modal-close',      // И.О.
+    '.inventory-card-btn-assign', // использование жетона
+    '.lootbox-modal-close',     // забрать/продать/использовать из лутбокса
+  ].join(', ')
+
+  const onVehicleTrigger = (event: Event): void => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest(VEHICLE_TRIGGER_SELECTOR)) {
+      vehicles?.trigger()
+    }
+  }
+
+  if (vehicles) {
+    container.addEventListener('click', onVehicleTrigger, true)
+  }
+
 
 
   // Верхняя панель
@@ -145,7 +174,8 @@ export async function renderGameScreen(
 
   return () => {
     cleanupRacks()
-    cleanupVehicles()
+    container.removeEventListener('click', onVehicleTrigger, true)
+    vehicles?.cleanup()
     cleanupPixi()
     clicker.cleanup()
     stopGlobalEvents()
