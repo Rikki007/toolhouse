@@ -5,7 +5,7 @@
  * после vite build; править вручную нужно только этот файл.
  */
 
-const CACHE_NAME = 'toolhouse-0182494162ad'
+const CACHE_NAME = 'toolhouse-59eea8eba1c8'
 const BASE = '/toolhouse/'
 const PRECACHE_URLS = [
   "/toolhouse/assets/Filter-Ds365rBH.js",
@@ -60,7 +60,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/braking-CqR0OLXc.mp3",
   "/toolhouse/assets/breakdownLog-B5b3nNAi.png",
   "/toolhouse/assets/briefings-BDWPOoRH.png",
-  "/toolhouse/assets/browserAll-CKqK8xpR.js",
+  "/toolhouse/assets/browserAll-DgpyGozO.js",
   "/toolhouse/assets/butcher-C4KwplzC.png",
   "/toolhouse/assets/butcherCloses-CSnSgRfO.png",
   "/toolhouse/assets/buy-BRJMLZbz.mp3",
@@ -173,8 +173,8 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/incidentConcealment-ojjrnKy6.png",
   "/toolhouse/assets/independentCollective-CInpScAL.png",
   "/toolhouse/assets/index-BGwT3XL9.css",
-  "/toolhouse/assets/index-RxdtLF4y.js",
-  "/toolhouse/assets/init-BACohA-A.js",
+  "/toolhouse/assets/index-BI5N5AFq.js",
+  "/toolhouse/assets/init-CKWX3P80.js",
   "/toolhouse/assets/injuryLog-BnvXw-Nm.png",
   "/toolhouse/assets/investmentPortfolio-BO_lfzJ8.png",
   "/toolhouse/assets/isaacTed-BiYNzpLZ.png",
@@ -361,12 +361,16 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/vaderCloses-RNGH6yMi.png",
   "/toolhouse/assets/vaderHelmet-z48dFIG9.png",
   "/toolhouse/assets/vasilyMechanic-BSqBiO3n.png",
+  "/toolhouse/assets/vehicle01-9hD5m9JT.png",
+  "/toolhouse/assets/vehicle02-CUqr9m3B.png",
+  "/toolhouse/assets/vehicle03-Db7jbGvD.png",
+  "/toolhouse/assets/vehicle06-DzFzoKRK.png",
   "/toolhouse/assets/ventilationLightingErgonomics-EDZ6Q89t.png",
   "/toolhouse/assets/verstappenCloses-Beu_Ki4-.png",
   "/toolhouse/assets/verstappenHelmet-C4iHCtkU.png",
   "/toolhouse/assets/verstappenTed-DICV92ju.png",
   "/toolhouse/assets/videoSurveillanceSystem-DZNiDEwH.png",
-  "/toolhouse/assets/webworkerAll-zq6qrU0c.js",
+  "/toolhouse/assets/webworkerAll-BJ-0Tyfs.js",
   "/toolhouse/assets/witcher-KVKbj5Z8.png",
   "/toolhouse/assets/witcherCloses-BEHAsB5D.png",
   "/toolhouse/assets/witcherHelmet-CZcEB_Pp.png",
