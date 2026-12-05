@@ -12,7 +12,6 @@ import { startWarehouseVehicles } from '../effects/warehouseVehicles.ts'
 
 /** Временно отключённая анимация движущейся техники на главном экране */
 const WAREHOUSE_VEHICLES_ENABLED = true
-import { showPreloaderWithMinDuration } from '../utils/preloader.ts'
 import { createBackButton, createBackgroundContainer } from '../utils/domFactory.ts'
 import { createModal } from '../utils/modalFactory.ts'
 import { getState, calculateOfflineIncome, applyOfflineIncome, addNewsItem, markPlayerLevelSeen, subscribe, startPassiveIncomeTracking, stopPassiveIncomeTracking } from '../state/state.ts'
@@ -284,9 +283,6 @@ function createBottomBar(container: HTMLElement): { element: HTMLElement; cleanu
 }
 
 async function openTab(tabId: TabType, container: HTMLElement): Promise<void> {
-  // Показываем прелоадер минимум на 2 секунды
-  await showPreloaderWithMinDuration(container, 2000)
-
   // Отписка от изменений стейта при закрытии
   let skillsCleanup: (() => void) | undefined
 

@@ -35,14 +35,6 @@ initAudioFromSettings()
 // PWA: офлайн-режим и обновления — только в production, в dev SW ломает HMR
 if (import.meta.env.PROD) registerServiceWorker()
 
-/**
- * Режим быстрой разработки: после перезагрузки страницы сразу открывается игра —
- * без стартового прелоадера, без прелоадера перехода в игру и без главного меню.
- * Работает только на dev-сервере Vite; в production-сборке всегда false.
- * Если нужен обычный поток загрузки — поменяй значение на false.
- */
-const DEV_FAST_START = import.meta.env.DEV
-
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 let currentCleanup: (() => void) | null = null
@@ -125,9 +117,7 @@ export async function showGame(): Promise<void> {
   const gameCleanup = await renderGameScreen(app, showMenu, showSettings, showGame)
   currentCleanup = gameCleanup
   // Показываем прелоадер минимум 2 секунды при переходе из меню в игру
-  if (!DEV_FAST_START) {
-    await showPreloaderWithMinDuration(2000)
-  }
+  await showPreloaderWithMinDuration(2000)
   // Стартовое приветствие И.О. — только при первом входе в игру
   maybeShowIntro(app)
 }
@@ -191,13 +181,7 @@ export async function showTutorial(): Promise<void> {
 
 // Скрываем прелоадер после полной загрузки страницы
 window.addEventListener('load', async () => {
-  if (DEV_FAST_START) {
-    // Режим быстрой разработки: сразу открываем игру, минуя прелоадер и меню
-    hidePreloader(preloader)
-    await showGame()
-    return
-  }
   // Держим прелоадер минимум 2 секунды после старта, затем открываем главное меню
   await waitAndHideStartPreloader(2000)
-  showMenu()
+  await showMenu()
 })
