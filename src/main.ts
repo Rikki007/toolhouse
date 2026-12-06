@@ -185,3 +185,9 @@ window.addEventListener('load', async () => {
   await waitAndHideStartPreloader(3000)
   await showMenu()
 })
+
+// Переезд на новый склад после концовки: состояние уже сброшено (beginNewWarehouse),
+// остаётся заново собрать игровой экран с новыми данными.
+window.addEventListener('toolhouse:new-warehouse', () => {
+  void showGame()
+})

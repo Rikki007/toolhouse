@@ -3,6 +3,7 @@ import type { AppState } from '../state/state.ts'
 import type { SkillPath, BranchChoiceKey } from '../types/skills.ts'
 import type { ShiftStaff } from '../types/equipment.ts'
 import { LEGENDARY_SETS, type LegendarySet } from './legendarySets.ts'
+import { BAD_ENDING_COURSES, type EndingCourse } from './skillAnalysis.ts'
 import { isFullLegendarySetWorn } from '../utils/legendarySets.ts'
 
 // ==================== Уровень игрока ====================
@@ -323,6 +324,22 @@ function isHeaddressWorn(state: AppState, staffId: string, headdressId: string):
   )
 }
 
+// ==================== КОНЦОВКИ ====================
+
+/** Получена ли указанная концовка (хотя бы раз) */
+function hasEnding(state: AppState, course: EndingCourse): boolean {
+  return state.endingsSeen.includes(course)
+}
+
+/**
+ * Феникс: получена одна из плохих концовок и начат новый цикл на новом складе.
+ * Признак нового цикла — множитель опыта вырос (см. beginNewWarehouse).
+ */
+function isPhoenix(state: AppState): boolean {
+  if ((state.xpMultiplier ?? 1) <= 1) return false
+  return BAD_ENDING_COURSES.some((course) => state.endingsSeen.includes(course))
+}
+
 // ==================== Массив ачивок ====================
 
 export const achievements: AchievementDef[] = [
@@ -632,6 +649,50 @@ export const achievements: AchievementDef[] = [
     legendarySetKey: set.key,
     check: (state: AppState) => isLegendarySetWorn(state, set),
   })),
+
+  // ===== КОНЦОВКИ =====
+  {
+    id: 'ending_honest_liberal',
+    title: 'Последний честный склад',
+    description: 'Получена концовка «Последний честный склад»: дела велись по совести до самого конца.',
+    imageKey: 'achievements/ending_honest_liberal',
+    check: (state) => hasEnding(state, 'honestLiberal'),
+  },
+  {
+    id: 'ending_honest_auth',
+    title: 'Когда лопнуло терпение',
+    description: 'Получена концовка «Когда лопнуло терпение»: жёсткие требования привели к бунту.',
+    imageKey: 'achievements/ending_honest_auth',
+    check: (state) => hasEnding(state, 'honestAuth'),
+  },
+  {
+    id: 'ending_schemes_liberal',
+    title: 'Цена чужих секретов',
+    description: 'Получена концовка «Цена чужих секретов»: схемы вскрылись, компания обанкротилась.',
+    imageKey: 'achievements/ending_schemes_liberal',
+    check: (state) => hasEnding(state, 'schemesLiberal'),
+  },
+  {
+    id: 'ending_schemes_auth',
+    title: 'Предательство изнутри',
+    description: 'Получена концовка «Предательство изнутри»: контроль обернулся уголовным делом.',
+    imageKey: 'achievements/ending_schemes_auth',
+    check: (state) => hasEnding(state, 'schemesAuth'),
+  },
+  {
+    id: 'ending_balanced',
+    title: 'Золотой путь',
+    description: 'Получена концовка «Золотой путь»: компания стала одним из лидеров рынка.',
+    imageKey: 'achievements/ending_balanced',
+    check: (state) => hasEnding(state, 'balanced'),
+  },
+  {
+    id: 'phoenix',
+    title: 'Феникс',
+    description: 'Склад рухнул, но Вы начали всё заново: одна из плохих концовок и новый цикл на новом складе.',
+    imageKey: 'achievements/phoenix',
+    check: isPhoenix,
+  },
 
   // ===== ТЕМАТИЧЕСКИЕ СМЕНЫ =====
   {

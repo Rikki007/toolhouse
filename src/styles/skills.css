@@ -977,26 +977,25 @@
 .skill-ending-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
   z-index: 1200;
-  animation: fadeIn 0.2s ease;
 }
 
 .skill-ending-modal {
-  background: var(--bg);
-  border: 1px solid var(--accent);
-  border-radius: 16px;
+  background: #1e1e2e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
   width: 100%;
-  max-width: 560px;
-  max-height: 86vh;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow);
-  animation: analysis-pop 0.35s ease;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
 .skill-ending-header {
@@ -1005,33 +1004,40 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .skill-ending-title {
   margin: 0;
-  font-size: 18px;
-  color: var(--text-h);
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
 }
 
 .skill-ending-body {
-  padding: 18px 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .skill-ending-text {
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--text-h);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .skill-ending-actions {
   display: flex;
   gap: 12px;
   padding: 16px 20px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   justify-content: center;
+  flex-shrink: 0;
 }
 
 /* Кнопка «Показать результат» под сеткой отделов */

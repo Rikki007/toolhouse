@@ -29,9 +29,10 @@ import {
 } from '../utils/skillAnalysis.ts'
 import { skillLevelImages, mastersImages } from '../assets/assetLoader.ts'
 import { createModal, type ModalHandle } from '../utils/modalFactory.ts'
-import { getState, subscribe } from '../state/state.ts'
-import { playSound } from '../state/audioManager.ts'
+import { getState, subscribe, markEndingSeen } from '../state/state.ts'
+import { playSound, playMusic, stopMusic } from '../state/audioManager.ts'
 import { ACTING_MANAGER_PROFILE } from '../data/actingManager.ts'
+import { showOutroModal } from './outroModal.ts'
 
 /** Название отдела по id */
 function departmentName(skillId: SkillId): string {
@@ -137,15 +138,33 @@ function createAxisBlock(
 /**
  * Окно концовки: описание итога игры по курсу компании.
  * Можно открыть из финального анализа или кнопкой в разделе отделов.
+ * После закрытия показывает прощальный диалог И.О. (outro).
+ * @param options.skipOutro — для ручного теста из dev-панели: не отмечать
+ *   концовку открытой и не запускать outro/сброс прогресса.
  */
-export function openEndingModal(container: HTMLElement): ModalHandle {
+export function openEndingModal(
+  container: HTMLElement,
+  options: { skipOutro?: boolean } = {},
+): ModalHandle {
   playSound('message')
+
+  const course = getEndingCourse()
+  const ending = ENDING_TEXTS[course]
+
+  // Концовка считается открытой сразу при показе
+  if (!options.skipOutro) markEndingSeen(course)
+
+  // Музыка концовки: «Золотой путь» — свой трек, остальные — общий «плохой» финал
+  playMusic(course === 'balanced' ? 'goldPath' : 'badEnd')
 
   return createModal(container, {
     overlayClass: 'skill-ending-overlay',
+    onClose: () => {
+      // Музыка звучит только пока открыто окно концовки
+      stopMusic()
+      if (!options.skipOutro) showOutroModal(container)
+    },
     renderContent: (onClose) => {
-      const ending = ENDING_TEXTS[getEndingCourse()]
-
       const modal = document.createElement('div')
       modal.className = 'skill-ending-modal'
 

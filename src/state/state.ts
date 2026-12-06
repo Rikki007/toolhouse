@@ -1,7 +1,8 @@
 import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId } from '../types/index.ts'
+import type { EndingCourse } from '../data/skillAnalysis.ts'
 import { defaultSettings } from './settingsStore.ts'
 import { orderPickersList, reachTrucksList } from '../data/equipment.ts'
-import { pickersList, reachTruckDriversList } from '../data/staff.ts'
+import { pickersList, reachTruckDriversList, staffList } from '../data/staff.ts'
 import { riggingList } from '../data/rigging.ts'
 import { calculatePassiveIncome, getIncomeSources, roundToCents } from '../utils/passiveIncome.ts'
 import {
@@ -187,6 +188,10 @@ export interface AppState {
   endingAvailable: boolean
   /** Показано ли пояснение И.О. о концовке (однократная подсказка) */
   endingHintSeen: boolean
+  /** Какие концовки игрок уже получал (для счётчика открытых финалов) */
+  endingsSeen: EndingCourse[]
+  /** Множитель опыта (xpMoney): растёт на 1.1 за каждый пройденный склад */
+  xpMultiplier: number
   /** Последний выданный уровень игрока (для лутбоксов) */
   lastPlayerLevel: number
   /** Последний уровень, за который выдана награда (для системы наград за уровень) */
@@ -635,6 +640,8 @@ function loadState(): AppState {
         analysisShown: parsed.analysisShown ?? [],
         endingAvailable: parsed.endingAvailable ?? false,
         endingHintSeen: parsed.endingHintSeen ?? false,
+        endingsSeen: parsed.endingsSeen ?? [],
+        xpMultiplier: parsed.xpMultiplier ?? 1,
         lastPlayerLevel: parsed.lastPlayerLevel ?? 1,
         // Старые сейвы без поля: стартуем с текущего уровня, чтобы не выдавать
         // награды за уже пройденные уровни после обновления
@@ -695,6 +702,8 @@ function loadState(): AppState {
       analysisShown: [],
       endingAvailable: false,
       endingHintSeen: false,
+      endingsSeen: [],
+      xpMultiplier: 1,
       lastPlayerLevel: 1,
       lastRewardedLevel: 1,
       news: [],
@@ -749,6 +758,8 @@ function createDefaultState(): AppState {
     analysisShown: [],
     endingAvailable: false,
     endingHintSeen: false,
+    endingsSeen: [],
+    xpMultiplier: 1,
     lastPlayerLevel: 1,
     lastRewardedLevel: 1,
     news: [],
@@ -842,9 +853,11 @@ export function updateState(partial: Partial<AppState>): void {
     state = { ...state, ...partial }
   }
 
-  // Авто-инкремент xpMoney: разница money → xpMoney
+  // Авто-инкремент xpMoney: разница money → xpMoney.
+  // Множитель опыта растёт за каждый пройденный склад (см. beginNewWarehouse).
   if (state.money > oldMoney) {
-    state.xpMoney += state.money - oldMoney
+    const xpMultiplier = state.xpMultiplier || 1
+    state.xpMoney += (state.money - oldMoney) * xpMultiplier
   }
 
   // Проверка повышения уровня (для лутбоксов)
@@ -886,9 +899,157 @@ export function resetProgress(): void {
     ...createDefaultState(),
     settings: { ...state.settings },
     achievements: { ...state.achievements },
+    endingsSeen: [...state.endingsSeen],
   }
   saveState()
   notify()
+}
+
+/** Сколько опыта сверх обычного даёт каждый пройденный склад */
+const NEW_WAREHOUSE_XP_BONUS = 1.1
+
+/** Сколько сотрудников переезжает на новый склад (приоритет — легендарные) */
+const CARRIED_DRIVERS_LIMIT = 4
+const CARRIED_PICKERS_LIMIT = 5
+
+/** Ключи смен в порядке покупки */
+const SHIFT_KEYS = ['first', 'second', 'third', 'fourth'] as const
+
+/** Карта сотрудников по ID для быстрого поиска легендарности */
+const staffById = new Map(staffList.map((staff) => [staff.id, staff]))
+
+/** ID сотрудника из элемента смены (старый формат хранит просто строку) */
+function shiftStaffId(member: ShiftStaff | string): string {
+  return typeof member === 'string' ? member : member.id
+}
+
+/**
+ * Все сотрудники, которые есть у игрока: в инвентаре и в любой из смен.
+ * Именно из них выбираются те, кто переедет на новый склад.
+ */
+function collectOwnedStaff(): { drivers: string[]; pickers: string[] } {
+  const drivers = new Set<string>()
+  const pickers = new Set<string>()
+
+  for (const id of state.inventory.staff.reachTruckDrivers) drivers.add(id)
+  for (const id of state.inventory.staff.pickers) pickers.add(id)
+
+  for (const key of SHIFT_KEYS) {
+    const personnel = state.shifts[key].personnel
+    for (const member of personnel.reachTruckDrivers) drivers.add(shiftStaffId(member))
+    for (const member of personnel.pickers) pickers.add(shiftStaffId(member))
+  }
+
+  return { drivers: [...drivers], pickers: [...pickers] }
+}
+
+/**
+ * Выбирает сотрудников для переезда: сначала легендарные (стартовая лига 4+),
+ * затем остальные — в пределах лимита.
+ */
+function pickCarriedStaff(ids: string[], limit: number): string[] {
+  const legendary: string[] = []
+  const regular: string[] = []
+
+  for (const id of ids) {
+    const staff = staffById.get(id)
+    if (staff?.startTier && staff.startTier >= 4) legendary.push(id)
+    else regular.push(id)
+  }
+
+  return [...legendary, ...regular].slice(0, limit)
+}
+
+/**
+ * Всё снаряжение, которым владеет игрок: лежит в инвентаре или надето на кого-то
+ * в любой из смен. При переезде оно возвращается в инвентарь.
+ */
+function collectOwnedRigging(): string[] {
+  const ids = new Set<string>(state.inventory.rigging)
+
+  for (const key of SHIFT_KEYS) {
+    const personnel = state.shifts[key].personnel
+    for (const member of [...personnel.reachTruckDrivers, ...personnel.pickers]) {
+      if (typeof member === 'string') continue
+      for (const slot of [member.slots.headdress, member.slots.uniform, member.slots.tool]) {
+        if (slot) ids.add(slot)
+      }
+    }
+  }
+
+  return [...ids]
+}
+
+/** Смена с указанным мастером и пустым персоналом */
+function createEmptyShift(masterId: string, isActive: boolean, cost: number): ShiftsState[keyof ShiftsState] {
+  return {
+    isActive,
+    personnel: { master: masterId, reachTruckDrivers: [], pickers: [] },
+    cost,
+  }
+}
+
+/**
+ * Переезд на новый склад после концовки.
+ * Сбрасываются деньги, опыт, отделы, смены и прокачка, но сохраняются:
+ * настройки, ачивки, открытые концовки, прогресс И.О. и множитель опыта.
+ * Часть лояльного персонала (приоритет — легендарные) и всё снаряжение
+ * переезжают в инвентарь, первая смена сразу открыта.
+ */
+export function beginNewWarehouse(): void {
+  const carried = collectOwnedStaff()
+  const rigging = collectOwnedRigging()
+  const xpMultiplier = Math.round((state.xpMultiplier || 1) * NEW_WAREHOUSE_XP_BONUS * 100) / 100
+
+  state = {
+    ...createDefaultState(),
+    settings: { ...state.settings },
+    achievements: { ...state.achievements },
+    endingsSeen: [...state.endingsSeen],
+    // Прогресс И.О. не сгорает — она продолжает прокачиваться на новом складе
+    actingManager: {
+      ...state.actingManager,
+      branches: { ...state.actingManager.branches },
+      tokenUpgrades: { ...state.actingManager.tokenUpgrades },
+    },
+    actingSeenLevel: state.actingSeenLevel,
+    xpMultiplier,
+    // Бонус за приглашение не выдаём повторно
+    shareRewardClaimed: state.shareRewardClaimed,
+    inventory: {
+      staff: {
+        reachTruckDrivers: pickCarriedStaff(carried.drivers, CARRIED_DRIVERS_LIMIT),
+        pickers: pickCarriedStaff(carried.pickers, CARRIED_PICKERS_LIMIT),
+      },
+      equipment: { reachTrucks: [], orderPickers: [] },
+      rigging,
+      tokens: [...(state.inventory.tokens ?? [])],
+    },
+    shifts: {
+      first: createEmptyShift('master_01', true, SHIFT_CONFIGS[0].price),
+      second: createEmptyShift('master_02', false, SHIFT_CONFIGS[1].price),
+      third: createEmptyShift('master_03', false, SHIFT_CONFIGS[2].price),
+      fourth: createEmptyShift('master_04', false, SHIFT_CONFIGS[3].price),
+    },
+    // Прощание И.О. и есть вводная нового склада — стартовые обучающие окна
+    // повторно не показываем: игрок уже знаком с механиками
+    introSeen: true,
+    firstShiftIntroSeen: true,
+    firstShiftOfferSeen: true,
+    firstStaffHintSeen: true,
+    firstShiftAssignSeen: true,
+  }
+
+  // Проверяем ачивки сразу: переезд на новый склад может открыть «Феникса»
+  checkAchievements()
+  saveState()
+  notify()
+}
+
+/** Помечает концовку открытой (для счётчика собранных финалов) */
+export function markEndingSeen(course: EndingCourse): void {
+  if (state.endingsSeen.includes(course)) return
+  updateState({ endingsSeen: [...state.endingsSeen, course] })
 }
 
 /** Создаёт новость с уникальным идентификатором */

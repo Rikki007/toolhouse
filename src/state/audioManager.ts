@@ -17,6 +17,8 @@ import terminalSound from '../assets/music/terminal.mp3'
 import forkliftSound from '../assets/music/forklift.mp3'
 import accelerationSound from '../assets/music/acceleration.mp3'
 import brakingSound from '../assets/music/braking.mp3'
+import badEndMusic from '../assets/music/badEnd.mp3'
+import goldPathMusic from '../assets/music/goldPath.mp3'
 
 // Звуковые эффекты — Vite-импорты (файлы в src/assets/music/)
 const soundFiles: Record<string, string> = {
@@ -48,6 +50,8 @@ let soundEnabled = true
 
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled
+  // Выключение звука в настройках сразу глушит и фоновую музыку
+  if (!enabled) stopMusic()
 }
 
 function isSoundEnabled(): boolean {
@@ -120,4 +124,57 @@ export function playSound(soundName: string): void {
 
 export function initAudioFromSettings(): void {
   setSoundEnabled(getState().settings.sound)
+}
+
+/** Фоновые музыкальные треки (играют один раз при открытии окна) */
+const musicFiles: Record<string, string> = {
+  badEnd: badEndMusic,
+  goldPath: goldPathMusic,
+}
+
+/** Громкость фоновой музыки */
+const MUSIC_VOLUME = 0.35
+
+/** Сейчас играющий фоновый трек (null — музыки нет) */
+let currentMusic: HTMLAudioElement | null = null
+
+/**
+ * Запускает фоновую музыку один раз (без зацикливания).
+ * Повторный вызов с тем же треком ничего не меняет; другой трек заменяет текущий.
+ * Уважает настройку звука: при выключенном звуке музыка не играет.
+ */
+export function playMusic(musicName: string): void {
+  if (!isSoundEnabled()) return
+
+  const url = musicFiles[musicName]
+  if (!url) {
+    console.warn(`Неизвестная музыка: ${musicName}`)
+    return
+  }
+
+  // Тот же трек уже играет — не перезапускаем
+  if (currentMusic && currentMusic.src === new URL(url, document.baseURI).href) return
+
+  stopMusic()
+
+  const audio = new Audio(url)
+  audio.loop = false
+  audio.volume = MUSIC_VOLUME
+  currentMusic = audio
+  // Трек доиграл сам — снимаем ссылку, чтобы следующий вызов мог его запустить снова
+  audio.addEventListener('ended', () => {
+    if (currentMusic === audio) currentMusic = null
+  })
+  audio.play().catch(() => {
+    console.warn(`Не удалось воспроизвести музыку: ${musicName}`)
+    if (currentMusic === audio) currentMusic = null
+  })
+}
+
+/** Останавливает фоновую музыку */
+export function stopMusic(): void {
+  if (!currentMusic) return
+  currentMusic.pause()
+  currentMusic.currentTime = 0
+  currentMusic = null
 }

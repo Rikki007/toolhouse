@@ -938,6 +938,14 @@ export const achievementImages: Record<string, string> = {
   'achievements/cross_corporate_university': corporateUniversityImg,
   'achievements/cross_dystopia': corporatePointsSystemImg,
 
+  // ===== Концовки =====
+  'achievements/ending_honest_liberal': transparentReportingImg,
+  'achievements/ending_honest_auth': safetyCultureImg,
+  'achievements/ending_schemes_liberal': shadowLobbyingImg,
+  'achievements/ending_schemes_auth': humanShieldProtocolImg,
+  'achievements/ending_balanced': empireOfTrustImg,
+  'achievements/phoenix': masterLevelFifth,
+
   // ===== Тематические смены: каскетки клубов и аватары «лиц» команды =====
   'achievements/team_blue_shift': picker28,
   'achievements/team_manchester_united': helmet05,

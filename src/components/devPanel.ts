@@ -124,7 +124,8 @@ function applyEnding(container: HTMLElement, course: EndingCourse): void {
   })
 
   currentEnding?.close()
-  currentEnding = openEndingModal(container)
+  // Тестовые концовки не отмечаются открытыми и не запускают outro/сброс прогресса
+  currentEnding = openEndingModal(container, { skipOutro: true })
 }
 
 /** Возвращает стейт к состоянию без тестовых выборов */

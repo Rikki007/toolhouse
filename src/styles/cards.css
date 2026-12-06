@@ -1638,7 +1638,8 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-  animation: slideUp 0.25s ease-out;
+  /* Без анимации появления: она стартует с opacity: 0, и пока модалка
+   * проявляется, сквозь оверлей на кадр виден staff-detail-modal — мерцание. */
 }
 
 .equipment-selector-modal-header {
