@@ -2,7 +2,7 @@ import type { Skill, SkillLevel, SkillPath, BranchChoiceKey, SkillPlainLevel } f
 import type { AppState } from '../state/state.ts'
 import { skills, skillIcons } from '../data/skills.ts'
 import { updateStateWithIncome } from '../state/shiftsStore.ts'
-import { getState, resetProgress, subscribe } from '../state/state.ts'
+import { getState, subscribe } from '../state/state.ts'
 import { skillLevelImages, skillImages, initSkillsImages } from '../assets/assetLoader.ts'
 import { activeGate, isBranchTierChosen, isEndingAvailable, isNodeUnlocked } from '../utils/skillProgress.ts'
 import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
@@ -806,10 +806,7 @@ export function renderSkillsModal(): HTMLElement & { cleanup: () => void } {
     playSound('click')
     const gameContainer =
       (document.querySelector('.game-screen') as HTMLElement | null) ?? document.body
-    openEndingModal(gameContainer, () => {
-      resetProgress()
-      location.reload()
-    })
+    openEndingModal(gameContainer)
   })
   wrapper.appendChild(endingBtn)
 

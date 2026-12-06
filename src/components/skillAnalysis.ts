@@ -3,7 +3,6 @@ import { skills } from '../data/skills.ts'
 import { BRANCH_GATES } from '../data/skillUnlocks.ts'
 import {
   TIER_ANALYSIS_TEXTS,
-  FINALE_TEXT,
   ENDING_TEXTS,
   ENDING_HINT_TEXT,
   PATH_LABEL,
@@ -30,7 +29,7 @@ import {
 } from '../utils/skillAnalysis.ts'
 import { skillLevelImages, mastersImages } from '../assets/assetLoader.ts'
 import { createModal, type ModalHandle } from '../utils/modalFactory.ts'
-import { getState, resetProgress, subscribe } from '../state/state.ts'
+import { getState, subscribe } from '../state/state.ts'
 import { playSound } from '../state/audioManager.ts'
 import { ACTING_MANAGER_PROFILE } from '../data/actingManager.ts'
 
@@ -139,7 +138,7 @@ function createAxisBlock(
  * Окно концовки: описание итога игры по курсу компании.
  * Можно открыть из финального анализа или кнопкой в разделе отделов.
  */
-export function openEndingModal(container: HTMLElement, onRestart?: () => void): ModalHandle {
+export function openEndingModal(container: HTMLElement): ModalHandle {
   playSound('message')
 
   return createModal(container, {
@@ -157,16 +156,6 @@ export function openEndingModal(container: HTMLElement, onRestart?: () => void):
       title.className = 'skill-ending-title'
       title.textContent = ending.title
       header.appendChild(title)
-
-      const closeBtn = document.createElement('button')
-      closeBtn.type = 'button'
-      closeBtn.className = 'skill-analysis-close'
-      closeBtn.textContent = '×'
-      closeBtn.addEventListener('click', () => {
-        playSound('click')
-        onClose()
-      })
-      header.appendChild(closeBtn)
 
       modal.appendChild(header)
 
@@ -192,20 +181,6 @@ export function openEndingModal(container: HTMLElement, onRestart?: () => void):
         onClose()
       })
       actions.appendChild(okBtn)
-
-      if (onRestart) {
-        const restartBtn = document.createElement('button')
-        restartBtn.type = 'button'
-        restartBtn.className = 'skill-analysis-btn skill-analysis-btn-restart'
-        restartBtn.textContent = 'Начать заново'
-        restartBtn.addEventListener('click', () => {
-          playSound('buy')
-          resetProgress()
-          onClose()
-          onRestart()
-        })
-        actions.appendChild(restartBtn)
-      }
 
       modal.appendChild(actions)
       return modal
@@ -247,11 +222,13 @@ function openEndingHintModal(container: HTMLElement): void {
 
       const okBtn = document.createElement('button')
       okBtn.type = 'button'
-      okBtn.className = 'skill-analysis-btn skill-analysis-btn-primary'
-      okBtn.textContent = 'Понятно'
+      okBtn.className = 'skill-analysis-btn skill-analysis-btn-result'
+      okBtn.textContent = 'Показать результат'
       okBtn.addEventListener('click', () => {
         playSound('click')
+        // Сначала закрываем подсказку, затем открываем концовку — без стопки окон
         onClose()
+        openEndingModal(container)
       })
       modal.appendChild(okBtn)
 
@@ -278,7 +255,6 @@ function scheduleEndingHint(container: HTMLElement): void {
 /** Внешние зависимости окна анализа (нужны для финальных кнопок) */
 interface AnalysisDeps {
   container: HTMLElement
-  onRestart: () => void
 }
 
 /**
@@ -420,13 +396,6 @@ export function renderSkillAnalysisModal(
   verdict.textContent = text ? text[course] : ''
   summary.appendChild(verdict)
 
-  if (isFinal) {
-    const finale = document.createElement('p')
-    finale.className = 'skill-analysis-finale'
-    finale.textContent = FINALE_TEXT
-    summary.appendChild(finale)
-  }
-
   body.appendChild(summary)
   modal.appendChild(body)
 
@@ -450,20 +419,6 @@ export function renderSkillAnalysisModal(
   })
   actions.appendChild(continueBtn)
 
-  if (isFinal) {
-    const resultBtn = document.createElement('button')
-    resultBtn.type = 'button'
-    resultBtn.className = 'skill-analysis-btn skill-analysis-btn-result'
-    resultBtn.textContent = 'Показать результат'
-    resultBtn.addEventListener('click', () => {
-      playSound('click')
-      // Концовка открывается и запоминается — кнопка в отделах останется доступной
-      markEndingAvailable()
-      openEndingModal(deps.container, deps.onRestart)
-    })
-    actions.appendChild(resultBtn)
-  }
-
   modal.appendChild(actions)
   return modal
 }
@@ -480,7 +435,7 @@ let opening = false
  * и показывается один раз — факт записи хранится в стейте.
  * @returns функция отписки при выходе из игрового экрана
  */
-export function startSkillAnalysisWatcher(container: HTMLElement, onRestart: () => void): () => void {
+export function startSkillAnalysisWatcher(container: HTMLElement): () => void {
   let stopped = false
 
   const check = (): void => {
@@ -496,7 +451,7 @@ export function startSkillAnalysisWatcher(container: HTMLElement, onRestart: () 
     currentHandle = createModal(container, {
       overlayClass: 'skill-analysis-overlay',
       closeOnOverlayClick: false,
-      renderContent: (onClose) => renderSkillAnalysisModal(tier, onClose, { container, onRestart }),
+      renderContent: (onClose) => renderSkillAnalysisModal(tier, onClose, { container }),
       onClose: () => {
         currentHandle = null
         check()

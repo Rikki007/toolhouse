@@ -326,43 +326,6 @@ function isHeaddressWorn(state: AppState, staffId: string, headdressId: string):
 // ==================== Массив ачивок ====================
 
 export const achievements: AchievementDef[] = [
-  // ===== КЛИКИ =====
-  {
-    id: 'clicks_1',
-    title: 'Первые шаги',
-    description: 'Первые 100 кликов.',
-    imageKey: 'achievements/clicks_1',
-    check: (state) => state.clicks >= 100,
-  },
-  {
-    id: 'clicks_2',
-    title: 'Кликоголик',
-    description: '1 000 кликов.',
-    imageKey: 'achievements/clicks_2',
-    check: (state) => state.clicks >= 1_000,
-  },
-  {
-    id: 'clicks_3',
-    title: 'Кликпрофи',
-    description: '10 000 кликов.',
-    imageKey: 'achievements/clicks_3',
-    check: (state) => state.clicks >= 10_000,
-  },
-  {
-    id: 'clicks_4',
-    title: 'Кликмастер',
-    description: '100 000 кликов.',
-    imageKey: 'achievements/clicks_4',
-    check: (state) => state.clicks >= 100_000,
-  },
-  {
-    id: 'clicks_5',
-    title: 'Кликлегенда',
-    description: '1 000 000 кликов.',
-    imageKey: 'achievements/clicks_5',
-    check: (state) => state.clicks >= 1_000_000,
-  },
-
   // ===== ДЕНЬГИ (xpMoney — суммарный заработок) =====
   {
     id: 'money_1',
@@ -715,7 +678,7 @@ export const achievements: AchievementDef[] = [
   },
   {
     id: 'team_mortal_kombat',
-    title: 'Смертельная битва',
+    title: 'Заклятые коллеги',
     description: 'Скорпион и Саб-Зиро работают в одной смене.',
     imageKey: 'achievements/team_mortal_kombat',
     check: (state) => isAllInSameShift(state, ['picker_34', 'picker_35']),

@@ -1,4 +1,4 @@
-import { createBackButton } from '../utils/domFactory.ts'
+import { createBackButton, createDisclaimer } from '../utils/domFactory.ts'
 import { claimShareReward, getShareRewardAmount, subscribe } from '../state/state.ts'
 import { formatMoney } from '../utils/format.ts'
 import { linkIconImages } from '../assets/assetLoader.ts'
@@ -102,6 +102,7 @@ export function renderShare(container: HTMLElement, onBack: () => void): { clean
 
   section.appendChild(head)
   section.appendChild(card)
+  section.appendChild(createDisclaimer())
   container.appendChild(section)
 
   return { cleanup: unsubscribe }

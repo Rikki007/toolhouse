@@ -1,7 +1,7 @@
 import type { Theme } from '../types/index.ts'
 import { subscribe } from '../state/state.ts'
 import { toggleSound, setTheme, getSettings } from '../state/settingsStore.ts'
-import { createBackButton, createToggleRow, createSelectRow } from '../utils/domFactory.ts'
+import { createBackButton, createToggleRow, createSelectRow, createDisclaimer } from '../utils/domFactory.ts'
 
 export async function renderSettings(container: HTMLElement, onBack: () => void): Promise<{ cleanup: () => void }> {
   const section = document.createElement('section')
@@ -54,6 +54,7 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
 
   section.appendChild(head)
   section.appendChild(card)
+  section.appendChild(createDisclaimer())
   container.appendChild(section)
 
   render()

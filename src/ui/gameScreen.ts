@@ -26,6 +26,7 @@ import { startShiftExpansionObserver } from '../components/shiftExpansionModal.t
 import { startFirstShiftOfferObserver } from '../components/firstShiftOfferModal.ts'
 import { startFirstStaffHintObserver } from '../components/firstStaffHintModal.ts'
 import { startFirstShiftAssignObserver } from '../components/firstShiftAssignModal.ts'
+import { renderDevPanel } from '../components/devPanel.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 
@@ -35,7 +36,6 @@ export async function renderGameScreen(
   container: HTMLElement,
   onBack: () => void,
   _onSettings: () => Promise<void>,
-  onRestart?: () => void,
 ): Promise<() => void> {
   container.innerHTML = ''
   container.className = 'game-screen'
@@ -123,10 +123,7 @@ export async function renderGameScreen(
   startPassiveIncomeTracking()
 
   // Окна анализа по закрытым гейтам разветвлений (11, 19, 27, 35 и 42 уровни).
-  // Финальное окно может сбросить прогресс — тогда пересобираем игровой экран.
-  const stopSkillAnalysis = startSkillAnalysisWatcher(container, () => {
-    onRestart?.()
-  })
+  const stopSkillAnalysis = startSkillAnalysisWatcher(container)
 
   // Уведомления о разблокировке новой техники в магазине
   const stopEquipmentUnlocks = startEquipmentUnlockObserver(container)
@@ -171,7 +168,15 @@ export async function renderGameScreen(
   const bottomBar = createBottomBar(container)
   container.appendChild(bottomBar.element)
 
+  // Панель ручного теста окон анализа и концовок — только в dev или по ?dev в URL
+  const devPanel =
+    import.meta.env.DEV || new URLSearchParams(window.location.search).has('dev')
+      ? renderDevPanel(container)
+      : null
+  if (devPanel) container.appendChild(devPanel)
+
   return () => {
+    devPanel?.remove()
     cleanupRacks()
     container.removeEventListener('click', onVehicleTrigger, true)
     vehicles?.cleanup()

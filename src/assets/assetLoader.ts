@@ -251,6 +251,13 @@ import tokenRoyal from './tokens/royalToken.png'
 import copyIcon from './links/copy.png'
 import telegramIcon from './links/telegram.png'
 import gitHubIcon from './links/gitHub.png'
+import viteIcon from './links/vite.png'
+import typeScriptIcon from './links/typeScript.png'
+import pixiJSIcon from './links/pixiJS.png'
+import chatGPTIcon from './links/chatGPT.png'
+import deepSeekIcon from './links/deepSeek.png'
+import zAiIcon from './links/z-ai.png'
+import qwenIcon from './links/qwen.png'
 
 
 // Импортируем все картинки навыков
@@ -416,6 +423,13 @@ export const linkIconImages: Record<string, string> = {
   'copy': copyIcon,
   'telegram': telegramIcon,
   'gitHub': gitHubIcon,
+  'vite': viteIcon,
+  'typeScript': typeScriptIcon,
+  'pixiJS': pixiJSIcon,
+  'chatGPT': chatGPTIcon,
+  'deepSeek': deepSeekIcon,
+  'zAi': zAiIcon,
+  'qwen': qwenIcon,
 }
 
 /** Картинки жетонов (ключ — TokenId) */

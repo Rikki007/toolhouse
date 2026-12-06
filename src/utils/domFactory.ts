@@ -1,4 +1,5 @@
 import { playSound } from '../state/audioManager.ts'
+import { DISCLAIMER_TEXT } from '../data/disclaimer.ts'
 
 /**
  * Создаёт кнопку «назад» со стрелкой влево.
@@ -165,4 +166,14 @@ export function createSelectRow<T extends string>(
   row.appendChild(labelEl)
   row.appendChild(select)
   return row
+}
+
+/**
+ * Создаёт дисклеймер мелким текстом внизу экрана.
+ */
+export function createDisclaimer(): HTMLSpanElement {
+  const el = document.createElement('span')
+  el.className = 'disclaimer-note'
+  el.textContent = DISCLAIMER_TEXT
+  return el
 }

@@ -2,6 +2,7 @@ import type { AppState } from '../state/state.ts'
 import { getState } from '../state/state.ts'
 import type { SkillId, SkillPath } from '../types/index.ts'
 import { BUSINESS_SKILLS, REGIME_SKILLS } from '../data/skillAnalysis.ts'
+import type { EndingCourse } from '../data/skillAnalysis.ts'
 
 /** Полоса баланса: от «почти все мягкие» до «почти все жёсткие» */
 export type AxisBand = 'lightStrong' | 'lightLean' | 'balanced' | 'hardLean' | 'hardStrong'
@@ -59,24 +60,21 @@ export function getBusinessBalance(state: AppState = getState()): AxisBalance {
 }
 
 /** Итоговый курс компании для концовки */
-export type EndingCourse = 'light' | 'dark' | 'mixed'
+export type { EndingCourse } from '../data/skillAnalysis.ts'
 
 /**
- * Определяет итоговый курс по всем сделанным выборам веток:
- * все мягкие — light, все жёсткие — dark, вперемешку — mixed.
+ * Определяет итоговый курс по двум осям: бизнес и управление.
+ * Обе оси в равновесии — «золотой путь»; иначе квадрант из знаков осей.
  */
 export function getEndingCourse(state: AppState = getState()): EndingCourse {
-  const paths = Object.values(state.branchChoices)
-  if (paths.length === 0) return 'mixed'
+  const business = getBusinessBalance(state)
+  const regime = getRegimeBalance(state)
 
-  let light = 0
-  let hard = 0
-  for (const path of paths) {
-    if (isLightPath(path)) light++
-    else hard++
-  }
+  if (business.band === 'balanced' && regime.band === 'balanced') return 'balanced'
 
-  if (hard === 0) return 'light'
-  if (light === 0) return 'dark'
-  return 'mixed'
+  const honest = business.value >= 0
+  const liberal = regime.value >= 0
+
+  if (honest) return liberal ? 'honestLiberal' : 'honestAuth'
+  return liberal ? 'schemesLiberal' : 'schemesAuth'
 }

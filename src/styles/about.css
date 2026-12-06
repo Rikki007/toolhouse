@@ -6,9 +6,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 27svh;
+  gap: 0;
   padding: 3svh 20px 0;
-  min-height: 70svh;
+  min-height: 100%;
   position: relative;
 }
 
@@ -29,6 +29,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  margin-top: 27svh;
 }
 
 .about-card h1 {
@@ -72,6 +73,17 @@
 .about-value {
   color: var(--text);
   word-break: break-word;
+}
+
+.about-icons {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.about-icons .about-link {
+  width: 32px;
+  height: 32px;
 }
 
 .about-links {
@@ -118,7 +130,7 @@
 /* Боковые поля обеспечивает padding .about-screen, отдельный max-width не нужен */
 
 @media screen and (max-width: 430px) {
-  .about-screen{
-    gap: 17svh;
+  .about-card {
+    margin-top: 17svh;
   }
 }

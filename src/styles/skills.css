@@ -928,14 +928,6 @@
   line-height: 1.5;
 }
 
-.skill-analysis-finale {
-  font-size: 13px;
-  color: var(--text-h);
-  margin: 0;
-  line-height: 1.5;
-  font-style: italic;
-}
-
 .skill-analysis-actions {
   display: flex;
   gap: 12px;
@@ -967,20 +959,7 @@
   }
 }
 
-.skill-analysis-btn-restart {
-  color: #ff6b6b;
-  background: transparent;
-  border: 1px solid rgba(255, 107, 107, 0.5);
-}
-
-@media (hover: hover) {
-  .skill-analysis-btn-restart:hover {
-    background: rgba(255, 107, 107, 0.12);
-    transform: translateY(-1px);
-  }
-}
-
-/* Кнопка «Показать результат» в финальном анализе */
+/* Кнопка «Показать результат» (подсказка И.О.) */
 .skill-analysis-btn-result {
   color: var(--accent);
   background: transparent;

@@ -1,6 +1,11 @@
 import { aboutRows } from '../data/about.ts'
-import { createBackButton, createIconLink } from '../utils/domFactory.ts'
+import type { AboutRowIcons, AboutRowOrIcons } from '../data/about.ts'
+import { createBackButton, createIconLink, createDisclaimer } from '../utils/domFactory.ts'
 import { linkIconImages } from '../assets/assetLoader.ts'
+
+function isIconRow(row: AboutRowOrIcons): row is AboutRowIcons {
+  return 'icons' in row
+}
 
 export function renderAbout(container: HTMLElement, onBack: () => void): void {
   const section = document.createElement('section')
@@ -30,13 +35,22 @@ export function renderAbout(container: HTMLElement, onBack: () => void): void {
     const labelEl = document.createElement('span')
     labelEl.className = 'about-label'
     labelEl.textContent = row.label
-
-    const valueEl = document.createElement('span')
-    valueEl.className = 'about-value'
-    valueEl.textContent = row.value
-
     rowEl.appendChild(labelEl)
-    rowEl.appendChild(valueEl)
+
+    if (isIconRow(row)) {
+      const iconsEl = document.createElement('span')
+      iconsEl.className = 'about-value about-icons'
+      for (const icon of row.icons) {
+        iconsEl.appendChild(createIconLink(icon.href, linkIconImages[icon.icon], icon.alt, '_blank'))
+      }
+      rowEl.appendChild(iconsEl)
+    } else {
+      const valueEl = document.createElement('span')
+      valueEl.className = 'about-value'
+      valueEl.textContent = row.value
+      rowEl.appendChild(valueEl)
+    }
+
     details.appendChild(rowEl)
   }
 
@@ -52,5 +66,6 @@ export function renderAbout(container: HTMLElement, onBack: () => void): void {
 
   section.appendChild(head)
   section.appendChild(card)
+  section.appendChild(createDisclaimer())
   container.appendChild(section)
 }

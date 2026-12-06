@@ -19,7 +19,7 @@ import { maybeShowIntro } from './components/introModal.ts'
 import { getState } from './state/state.ts'
 import { setTheme } from './state/settingsStore.ts'
 import { initEquipmentImages, initSkillsImages } from './assets/assetLoader.ts'
-import { showPreloader, hidePreloader } from './components/preloader.ts'
+import { showPreloader, hidePreloader, PRELOADER_DISCLAIMER } from './components/preloader.ts'
 import { initAudioFromSettings } from './state/audioManager.ts'
 import { registerServiceWorker } from './utils/pwaRegister.ts'
 
@@ -54,7 +54,7 @@ const initialSettings = getState().settings
 setTheme(initialSettings.theme)
 
 // Показываем прелоадер при старте
-let preloader = showPreloader(app)
+let preloader = showPreloader(app, PRELOADER_DISCLAIMER)
 
 /** Момент показа стартового прелоадера — чтобы выдержать минимальную длительность */
 const preloaderShownAt = Date.now()
@@ -63,7 +63,7 @@ const preloaderShownAt = Date.now()
  * Дожидается, пока стартовый прелоадер провисит минимум minDuration от момента показа,
  * и скрывает его. Не создаёт второй прелоадер поверх первого.
  */
-function waitAndHideStartPreloader(minDuration: number = 2000): Promise<void> {
+function waitAndHideStartPreloader(minDuration: number = 3000): Promise<void> {
   const remaining = Math.max(0, minDuration - (Date.now() - preloaderShownAt))
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -114,7 +114,7 @@ export async function showGame(): Promise<void> {
   currentCleanup?.()
   currentCleanup = null
   resetAppScreen()
-  const gameCleanup = await renderGameScreen(app, showMenu, showSettings, showGame)
+  const gameCleanup = await renderGameScreen(app, showMenu, showSettings)
   currentCleanup = gameCleanup
   // Показываем прелоадер минимум 2 секунды при переходе из меню в игру
   await showPreloaderWithMinDuration(2000)
@@ -181,7 +181,7 @@ export async function showTutorial(): Promise<void> {
 
 // Скрываем прелоадер после полной загрузки страницы
 window.addEventListener('load', async () => {
-  // Держим прелоадер минимум 2 секунды после старта, затем открываем главное меню
-  await waitAndHideStartPreloader(2000)
+  // Держим прелоадер минимум 3 секунды после старта, затем открываем главное меню
+  await waitAndHideStartPreloader(3000)
   await showMenu()
 })

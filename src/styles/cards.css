@@ -1609,7 +1609,11 @@
 }
 
 /* ===== Equipment Selector Modal ===== */
-/* Без backdrop-filter — см. комментарий у .staff-detail-overlay */
+/*
+ * Без backdrop-filter и без анимации появления — см. комментарий у .staff-detail-overlay:
+ * оверлей открывается поверх полноэкранной модалки сотрудника, и пока он
+ * проявлялся из прозрачности, сквозь него на кадр был виден staff-detail-modal.
+ */
 .equipment-selector-overlay {
   position: absolute;
   top: 0;
@@ -1621,7 +1625,6 @@
   align-items: center;
   justify-content: center;
   z-index: 750;
-  animation: fadeIn 0.2s ease-out;
 }
 
 .equipment-selector-modal {
