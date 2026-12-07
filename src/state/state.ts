@@ -24,6 +24,21 @@ import { achievements } from '../data/achievements.ts'
 
 const STORAGE_KEY = 'toolhouse_app_state'
 
+/**
+ * Кольцо слотов автосейва. Основной ключ остаётся первым: старые версии игры
+ * читают только его, поэтому сейв не потеряется при откате.
+ * Каждое сохранение пишется в следующий слот — порча или неудачная запись
+ * одного ключа не уничтожает предыдущие копии.
+ */
+const SAVE_SLOT_KEYS = [
+  STORAGE_KEY,
+  'toolhouse_app_state_backup_1',
+  'toolhouse_app_state_backup_2',
+] as const
+
+/** Индекс слота для следующей записи; вычисляется при загрузке */
+let nextSaveSlot = 0
+
 const OLD_KEYS = [
   'toolhouse_game_money',
   'toolhouse_inventory',
@@ -571,119 +586,153 @@ function migrateActingManager(raw: unknown): ActingManagerState {
   }
 }
 
-function loadState(): AppState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<AppState>
-      let shifts: ShiftsState
-      
-      // Проверяем формат shifts
-      if (parsed.shifts && typeof parsed.shifts === 'object' && !('first' in parsed.shifts)) {
-        // Старый формат — конвертируем
-        shifts = migrateShiftsToNewFormat(parsed.shifts)
-      } else {
-        shifts = parsed.shifts || { ...DEFAULT_SHIFTS }
-      }
+/** Приводит сохранённые данные (в том числе старого формата) к актуальному AppState */
+function normalizeState(parsed: Partial<AppState>): AppState {
+  let shifts: ShiftsState
 
-      // Миграция: personnel string[] → ShiftStaff[]
-      shifts = migratePersonnelToStringArrays(shifts)
+  // Проверяем формат shifts
+  if (parsed.shifts && typeof parsed.shifts === 'object' && !('first' in parsed.shifts)) {
+    // Старый формат — конвертируем
+    shifts = migrateShiftsToNewFormat(parsed.shifts)
+  } else {
+    shifts = parsed.shifts || { ...DEFAULT_SHIFTS }
+  }
 
-      // Миграция: заполняем null master дефолтными значениями
-      shifts = migrateMasterFields(shifts)
+  // Миграция: personnel string[] → ShiftStaff[]
+  shifts = migratePersonnelToStringArrays(shifts)
 
-      // Миграция: добавляем technique: null существующим ShiftStaff
-      shifts = migrateAddTechniqueSlot(shifts)
+  // Миграция: заполняем null master дефолтными значениями
+  shifts = migrateMasterFields(shifts)
 
-      // Миграция: актуализируем цену ещё не купленных смен
-      shifts = migrateShiftPrices(shifts)
+  // Миграция: добавляем technique: null существующим ShiftStaff
+  shifts = migrateAddTechniqueSlot(shifts)
 
-      // Каталог снаряжения: берём сохранённый список, выкидываем устаревшие/нешоповые ID,
-      // и добираем те shop-предметы, которых в сейве нет (их добавили в данные позже).
-      const savedRigging = (parsed.shop?.rigging ?? DEFAULT_SHOP.rigging).filter((id: string) =>
-        riggingList.some(item => item.id === id && item.purpose === 'shop')
-      )
-      const shopRigging = savedRigging.length > 0 ? savedRigging : [...DEFAULT_SHOP.rigging]
-      for (const id of DEFAULT_SHOP.rigging) {
-        if (!shopRigging.includes(id)) shopRigging.push(id)
-      }
+  // Миграция: актуализируем цену ещё не купленных смен
+  shifts = migrateShiftPrices(shifts)
 
-      const shopState: ShopState = {
-        ...DEFAULT_SHOP,
-        ...(parsed.shop || {}),
-        rigging: shopRigging,
-      }
+  // Каталог снаряжения: берём сохранённый список, выкидываем устаревшие/нешоповые ID,
+  // и добираем те shop-предметы, которых в сейве нет (их добавили в данные позже).
+  const savedRigging = (parsed.shop?.rigging ?? DEFAULT_SHOP.rigging).filter((id: string) =>
+    riggingList.some(item => item.id === id && item.purpose === 'shop')
+  )
+  const shopRigging = savedRigging.length > 0 ? savedRigging : [...DEFAULT_SHOP.rigging]
+  for (const id of DEFAULT_SHOP.rigging) {
+    if (!shopRigging.includes(id)) shopRigging.push(id)
+  }
 
-      // Жетоны появились позже — у старых сейвов поля нет
-      const inventoryState: ShopState = {
-        ...(parsed.inventory || { ...DEFAULT_INVENTORY }),
-        tokens: parsed.inventory?.tokens ?? [],
-      }
-      const skillsState = parsed.skills || { ...DEFAULT_SKILLS }
-      const staffUpgradesState = migrateStaffUpgrades(parsed.staffUpgrades)
-      const branchChoicesState: SkillBranchChoices = parsed.branchChoices ?? {}
-      const actingManagerState = migrateActingManager(parsed.actingManager)
+  const shopState: ShopState = {
+    ...DEFAULT_SHOP,
+    ...(parsed.shop || {}),
+    rigging: shopRigging,
+  }
 
-      // Старые сейвы могли содержать переключатель музыки — поле удалено из настроек
-      const { music: _removedMusic, ...savedSettings } = (parsed.settings ?? {}) as Partial<Settings> & { music?: boolean }
-      const settingsState: Settings = { ...defaultSettings, ...savedSettings }
+  // Жетоны появились позже — у старых сейвов поля нет
+  const inventoryState: ShopState = {
+    ...(parsed.inventory || { ...DEFAULT_INVENTORY }),
+    tokens: parsed.inventory?.tokens ?? [],
+  }
+  const skillsState = parsed.skills || { ...DEFAULT_SKILLS }
+  const staffUpgradesState = migrateStaffUpgrades(parsed.staffUpgrades)
+  const branchChoicesState: SkillBranchChoices = parsed.branchChoices ?? {}
+  const actingManagerState = migrateActingManager(parsed.actingManager)
 
-      return {
-        settings: settingsState,
-        shop: shopState,
-        inventory: inventoryState,
-        money: parsed.money ?? 0,
-        xpMoney: parsed.xpMoney ?? 0,
-        clicks: parsed.clicks ?? 0,
-        skills: skillsState,
-        branchChoices: branchChoicesState,
-        analysisShown: parsed.analysisShown ?? [],
-        endingAvailable: parsed.endingAvailable ?? false,
-        endingHintSeen: parsed.endingHintSeen ?? false,
-        endingsSeen: parsed.endingsSeen ?? [],
-        xpMultiplier: parsed.xpMultiplier ?? 1,
-        lastPlayerLevel: parsed.lastPlayerLevel ?? 1,
-        // Старые сейвы без поля: стартуем с текущего уровня, чтобы не выдавать
-        // награды за уже пройденные уровни после обновления
-        lastRewardedLevel: parsed.lastRewardedLevel ?? (parsed.lastPlayerLevel ?? 1),
-        news: parsed.news ?? [],
-        seenPlayerLevel: parsed.seenPlayerLevel ?? levelFromXp(parsed.xpMoney ?? 0),
-        shifts,
-        lootboxLastClaim: parsed.lootboxLastClaim ?? 0,
-        lastSaveTime: parsed.lastSaveTime ?? Date.now(),
-        passiveIncomePerSecond: calculatePassiveIncome(getIncomeSources({
-          skills: skillsState,
-          branchChoices: branchChoicesState,
-          shifts,
-          staffUpgrades: staffUpgradesState,
-          masterUpgrades: parsed.masterUpgrades ?? {},
-          xpMoney: parsed.xpMoney ?? 0,
-        })),
-        timeToEvent: parsed.timeToEvent ?? Date.now(),
-        staffUpgrades: staffUpgradesState,
-        shareRewardClaimed: parsed.shareRewardClaimed ?? false,
-        masterUpgrades: parsed.masterUpgrades ?? {},
-        tierUnlocksSeen: parsed.tierUnlocksSeen ?? [],
-        equipmentUnlocksSeen: parsed.equipmentUnlocksSeen ?? [],
-        shiftExpansionSeen: parsed.shiftExpansionSeen ?? [],
-        achievements: parsed.achievements ?? {},
-        boostActiveUntil: parsed.boostActiveUntil ?? 0,
-        boostCooldownEndsAt: parsed.boostCooldownEndsAt ?? 0,
-        actingManager: actingManagerState,
-        // Старые сейвы без поля: считаем текущий уровень уже просмотренным
-        actingSeenLevel: parsed.actingSeenLevel ?? actingManagerState.level,
-        // Старые сейвы: приветствие уже неактуально, не показываем его повторно
-        introSeen: parsed.introSeen ?? true,
-        firstShiftIntroSeen: parsed.firstShiftIntroSeen ?? true,
-        // Старые сейвы: предложение купить смену не навязываем повторно
-        firstShiftOfferSeen: parsed.firstShiftOfferSeen ?? true,
-        firstStaffHintSeen: parsed.firstStaffHintSeen ?? true,
-        firstShiftAssignSeen: parsed.firstShiftAssignSeen ?? true,
-      }
+  // Старые сейвы могли содержать переключатель музыки — поле удалено из настроек
+  const { music: _removedMusic, ...savedSettings } = (parsed.settings ?? {}) as Partial<Settings> & { music?: boolean }
+  const settingsState: Settings = { ...defaultSettings, ...savedSettings }
+
+  return {
+    settings: settingsState,
+    shop: shopState,
+    inventory: inventoryState,
+    money: parsed.money ?? 0,
+    xpMoney: parsed.xpMoney ?? 0,
+    clicks: parsed.clicks ?? 0,
+    skills: skillsState,
+    branchChoices: branchChoicesState,
+    analysisShown: parsed.analysisShown ?? [],
+    endingAvailable: parsed.endingAvailable ?? false,
+    endingHintSeen: parsed.endingHintSeen ?? false,
+    endingsSeen: parsed.endingsSeen ?? [],
+    xpMultiplier: parsed.xpMultiplier ?? 1,
+    lastPlayerLevel: parsed.lastPlayerLevel ?? 1,
+    // Старые сейвы без поля: стартуем с текущего уровня, чтобы не выдавать
+    // награды за уже пройденные уровни после обновления
+    lastRewardedLevel: parsed.lastRewardedLevel ?? (parsed.lastPlayerLevel ?? 1),
+    news: parsed.news ?? [],
+    seenPlayerLevel: parsed.seenPlayerLevel ?? levelFromXp(parsed.xpMoney ?? 0),
+    shifts,
+    lootboxLastClaim: parsed.lootboxLastClaim ?? 0,
+    lastSaveTime: parsed.lastSaveTime ?? Date.now(),
+    passiveIncomePerSecond: calculatePassiveIncome(getIncomeSources({
+      skills: skillsState,
+      branchChoices: branchChoicesState,
+      shifts,
+      staffUpgrades: staffUpgradesState,
+      masterUpgrades: parsed.masterUpgrades ?? {},
+      xpMoney: parsed.xpMoney ?? 0,
+    })),
+    timeToEvent: parsed.timeToEvent ?? Date.now(),
+    staffUpgrades: staffUpgradesState,
+    shareRewardClaimed: parsed.shareRewardClaimed ?? false,
+    masterUpgrades: parsed.masterUpgrades ?? {},
+    tierUnlocksSeen: parsed.tierUnlocksSeen ?? [],
+    equipmentUnlocksSeen: parsed.equipmentUnlocksSeen ?? [],
+    shiftExpansionSeen: parsed.shiftExpansionSeen ?? [],
+    achievements: parsed.achievements ?? {},
+    boostActiveUntil: parsed.boostActiveUntil ?? 0,
+    boostCooldownEndsAt: parsed.boostCooldownEndsAt ?? 0,
+    actingManager: actingManagerState,
+    // Старые сейвы без поля: считаем текущий уровень уже просмотренным
+    actingSeenLevel: parsed.actingSeenLevel ?? actingManagerState.level,
+    // Старые сейвы: приветствие уже неактуально, не показываем его повторно
+    introSeen: parsed.introSeen ?? true,
+    firstShiftIntroSeen: parsed.firstShiftIntroSeen ?? true,
+    // Старые сейвы: предложение купить смену не навязываем повторно
+    firstShiftOfferSeen: parsed.firstShiftOfferSeen ?? true,
+    firstStaffHintSeen: parsed.firstStaffHintSeen ?? true,
+    firstShiftAssignSeen: parsed.firstShiftAssignSeen ?? true,
+  }
+}
+
+/**
+ * Читает все слоты автосейва и возвращает самый свежий корректный.
+ * Повреждённый слот не мешает загрузить соседний — в этом и смысл ротации.
+ */
+function loadNewestSave(): { state: AppState; slot: number } | null {
+  let best: { state: AppState; slot: number; savedAt: number } | null = null
+
+  for (let slot = 0; slot < SAVE_SLOT_KEYS.length; slot++) {
+    const key = SAVE_SLOT_KEYS[slot]
+    let raw: string | null = null
+    try {
+      raw = localStorage.getItem(key)
+    } catch {
+      continue
     }
-  } catch (error) {
-    // Не глушим ошибку молча: иначе сломанный сейв выглядит как «сброс прогресса»
-    console.error('Не удалось загрузить сохранение — создано новое состояние', error)
+    if (!raw) continue
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<AppState>
+      const savedAt = typeof parsed.lastSaveTime === 'number' ? parsed.lastSaveTime : 0
+      const normalized = normalizeState(parsed)
+      if (!best || savedAt > best.savedAt) {
+        best = { state: normalized, slot, savedAt }
+      }
+    } catch (error) {
+      // Не глушим ошибку молча: иначе сломанный сейв выглядит как «сброс прогресса»
+      console.error(`Не удалось прочитать сейв из слота «${key}» — пробуем следующий`, error)
+    }
+  }
+
+  return best ? { state: best.state, slot: best.slot } : null
+}
+
+function loadState(): AppState {
+  const stored = loadNewestSave()
+  if (stored) {
+    // Следующая запись пойдёт в слот после самого свежего — старые копии не затрём
+    nextSaveSlot = (stored.slot + 1) % SAVE_SLOT_KEYS.length
+    return stored.state
   }
 
   // Миграция из старых ключей
@@ -795,8 +844,26 @@ function createDefaultState(): AppState {
     }
 }
 
+/**
+ * Сохраняет состояние в очередной слот кольца. Если запись не удалась
+ * (например, переполнение localStorage), пробуем основной ключ — прогресс
+ * не должен пропадать из-за одного сбоя.
+ */
 function saveState(): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  const serialized = JSON.stringify(state)
+  const key = SAVE_SLOT_KEYS[nextSaveSlot]
+
+  try {
+    localStorage.setItem(key, serialized)
+    nextSaveSlot = (nextSaveSlot + 1) % SAVE_SLOT_KEYS.length
+  } catch (error) {
+    console.error(`Не удалось сохранить игру в слот «${key}»`, error)
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized)
+    } catch (fallbackError) {
+      console.error('Не удалось сохранить игру даже в основной слот', fallbackError)
+    }
+  }
 }
 
 /**
@@ -901,6 +968,80 @@ export function resetProgress(): void {
     achievements: { ...state.achievements },
     endingsSeen: [...state.endingsSeen],
   }
+  saveState()
+  notify()
+}
+
+// ==================== ЭКСПОРТ / ИМПОРТ СЕЙВА ====================
+
+/** Метка формата файла: по ней узнаём свой сейв при импорте */
+const SAVE_FILE_FORMAT = 'toolhouse-save'
+const SAVE_FILE_VERSION = 1
+
+export interface SaveFilePayload {
+  format: string
+  version: number
+  exportedAt: string
+  state: AppState
+}
+
+/** Сериализует текущий прогресс для скачивания в файл */
+export function serializeSave(): string {
+  const payload: SaveFilePayload = {
+    format: SAVE_FILE_FORMAT,
+    version: SAVE_FILE_VERSION,
+    exportedAt: new Date().toISOString(),
+    state,
+  }
+  return JSON.stringify(payload, null, 2)
+}
+
+/** Имя файла сейва с датой: toolhouse-save-2026-12-06.json */
+export function getSaveFileName(): string {
+  const date = new Date().toISOString().slice(0, 10)
+  return `toolhouse-save-${date}.json`
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/**
+ * Проверяет, что объект похож на сейв, а не на случайный JSON.
+ * Без проверки импорт мусора молча обнулил бы прогресс.
+ */
+function isSaveLike(data: unknown): data is Partial<AppState> {
+  if (!isRecord(data)) return false
+  return (
+    typeof data.money === 'number' ||
+    typeof data.xpMoney === 'number' ||
+    typeof data.clicks === 'number' ||
+    isRecord(data.shifts) ||
+    isRecord(data.shop) ||
+    isRecord(data.inventory)
+  )
+}
+
+/**
+ * Загружает сейв из JSON-файла, прогоняя его через те же миграции, что и обычная загрузка.
+ * Бросает Error с понятным текстом, если файл не подходит.
+ */
+export function importSaveFromJson(raw: string): void {
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    throw new Error('Файл повреждён: это не JSON')
+  }
+
+  // Поддерживаем и файл экспорта, и «сырой» сейв без обёртки
+  const candidate = isRecord(data) && isRecord(data.state) ? data.state : data
+  if (!isSaveLike(candidate)) {
+    throw new Error('Файл не похож на сохранение ToolHouse')
+  }
+
+  // lastSaveTime = сейчас: импортированный сейв должен выиграть у локальных копий при перезапуске
+  state = { ...normalizeState(candidate), lastSaveTime: Date.now() }
   saveState()
   notify()
 }

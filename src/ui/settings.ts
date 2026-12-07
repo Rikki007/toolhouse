@@ -1,7 +1,97 @@
 import type { Theme } from '../types/index.ts'
-import { subscribe } from '../state/state.ts'
+import { subscribe, serializeSave, getSaveFileName, importSaveFromJson } from '../state/state.ts'
 import { toggleSound, setTheme, getSettings } from '../state/settingsStore.ts'
+import { playSound } from '../state/audioManager.ts'
 import { createBackButton, createToggleRow, createSelectRow, createDisclaimer } from '../utils/domFactory.ts'
+
+/**
+ * Блок «Сохранение»: скачивание сейва в JSON-файл и загрузка из него.
+ * Импорт заменяет прогресс, поэтому после успеха перезагружаем страницу —
+ * так все экраны и таймеры гарантированно пересоберутся с новыми данными.
+ */
+function createSaveBlock(): HTMLDivElement {
+  const block = document.createElement('div')
+  block.className = 'settings-save-block'
+
+  const title = document.createElement('span')
+  title.className = 'settings-save-title'
+  title.textContent = 'Сохранение'
+
+  const actions = document.createElement('div')
+  actions.className = 'settings-save-actions'
+
+  const downloadButton = document.createElement('button')
+  downloadButton.type = 'button'
+  downloadButton.className = 'settings-save-button'
+  downloadButton.textContent = 'Скачать сейв'
+
+  const uploadButton = document.createElement('button')
+  uploadButton.type = 'button'
+  uploadButton.className = 'settings-save-button'
+  uploadButton.textContent = 'Загрузить сейв'
+
+  const fileInput = document.createElement('input')
+  fileInput.type = 'file'
+  fileInput.accept = 'application/json,.json'
+  fileInput.className = 'settings-save-file'
+
+  const status = document.createElement('span')
+  status.className = 'settings-save-status'
+  status.setAttribute('role', 'status')
+
+  downloadButton.addEventListener('click', () => {
+    playSound('click')
+    const blob = new Blob([serializeSave()], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = getSaveFileName()
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    // Ссылку освобождаем после начала скачивания
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+    status.textContent = 'Сейв скачан'
+  })
+
+  uploadButton.addEventListener('click', () => {
+    playSound('click')
+    // Сбрасываем значение: иначе повторный выбор того же файла не вызовет change
+    fileInput.value = ''
+    fileInput.click()
+  })
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0]
+    if (!file) return
+
+    // Импорт затирает текущий прогресс — спрашиваем подтверждение
+    if (!window.confirm('Загрузить этот сейв? Текущий прогресс будет заменён.')) {
+      fileInput.value = ''
+      return
+    }
+
+    status.textContent = 'Загружаем…'
+    try {
+      const text = await file.text()
+      importSaveFromJson(text)
+      status.textContent = 'Сейв загружен. Перезапуск…'
+      setTimeout(() => location.reload(), 600)
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Не удалось загрузить сейв'
+    } finally {
+      fileInput.value = ''
+    }
+  })
+
+  actions.appendChild(downloadButton)
+  actions.appendChild(uploadButton)
+  block.appendChild(title)
+  block.appendChild(actions)
+  block.appendChild(status)
+  block.appendChild(fileInput)
+  return block
+}
 
 export async function renderSettings(container: HTMLElement, onBack: () => void): Promise<{ cleanup: () => void }> {
   const section = document.createElement('section')
@@ -58,6 +148,8 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
   container.appendChild(section)
 
   render()
+  // Блок сохранения не зависит от состояния игры — добавляем один раз
+  card.appendChild(createSaveBlock())
 
   const unsubscribe = subscribe(render)
 

@@ -87,6 +87,65 @@
   color: var(--text-h);
 }
 
+/* ===== Save export / import ===== */
+.settings-save-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+}
+
+.settings-save-title {
+  font-weight: 500;
+  color: var(--text-h);
+  font-size: 16px;
+}
+
+.settings-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-save-button {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+@media (hover: hover) {
+  .settings-save-button:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+}
+
+.settings-save-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.settings-save-status {
+  min-height: 1em;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.settings-save-file {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .settings-card h1 {
     font-size: 36px;

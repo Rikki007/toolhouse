@@ -81,11 +81,24 @@
 }
 
 /* ===== Base Elements ===== */
+/*
+ * Документ не должен быть скроллером: пока у корня есть запас прокрутки,
+ * браузер отдаёт свайп вниз на pull-to-refresh, а после перезагрузки
+ * восстанавливает scrollY — визуально это «появившийся вертикальный скролл».
+ * overscroll-behavior отключает и pull-to-refresh, и «резинку» iOS.
+ */
+html {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   /* Поля вокруг вертикальной колонки на широких экранах */
   background: #07060b;
-  min-height: 100svh;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   /*
    * grid, а не flex: у #app в игре появляется класс .game-screen с flex: 1,
    * и во flex-родителе он растянулся бы на всю ширину окна.
@@ -171,7 +184,8 @@ p {
   isolation: isolate;
   width: 100%;
   height: 100vh;
-  height: 100dvh;
+  /* Не больше родителя: иначе при dvh > высоты экрана #app расталкивает body */
+  height: min(100dvh, 100%);
   max-width: 941px;
   max-height: 2196px;
   overflow: hidden;
@@ -189,7 +203,7 @@ p {
 @media (min-aspect-ratio: 1 / 1), (min-width: 700px) {
   #app {
     width: min(100vw, 941px, calc(100svh * 9 / 21));
-    height: min(100svh, calc(100vw * 21 / 9), 2196px);
+    height: min(100svh, 100%, calc(100vw * 21 / 9), 2196px);
   }
 }
 
