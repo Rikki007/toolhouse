@@ -11,7 +11,13 @@ import {
   BUSINESS_SPEECH,
   isLightPath,
   type AxisSpeech,
+  type EndingCourse,
 } from '../data/skillAnalysis.ts'
+import endingHonestLiberal from '../assets/backgrounds/honestLiberal.png'
+import endingHonestAuth from '../assets/backgrounds/honestAuth.png'
+import endingSchemesLiberal from '../assets/backgrounds/schemesLiberal.png'
+import endingSchemesAuth from '../assets/backgrounds/schemesAuth.png'
+import endingBalanced from '../assets/backgrounds/balanced.png'
 import {
   chosenBranch,
   isFinalTier,
@@ -33,6 +39,15 @@ import { getState, subscribe, markEndingSeen } from '../state/state.ts'
 import { playSound, playMusic, stopMusic } from '../state/audioManager.ts'
 import { ACTING_MANAGER_PROFILE } from '../data/actingManager.ts'
 import { showOutroModal } from './outroModal.ts'
+
+/** Картинка под текстом концовки: имя файла совпадает с курсом компании */
+const ENDING_IMAGES: Record<EndingCourse, string> = {
+  honestLiberal: endingHonestLiberal,
+  honestAuth: endingHonestAuth,
+  schemesLiberal: endingSchemesLiberal,
+  schemesAuth: endingSchemesAuth,
+  balanced: endingBalanced,
+}
 
 /** Название отдела по id */
 function departmentName(skillId: SkillId): string {
@@ -139,20 +154,15 @@ function createAxisBlock(
  * Окно концовки: описание итога игры по курсу компании.
  * Можно открыть из финального анализа или кнопкой в разделе отделов.
  * После закрытия показывает прощальный диалог И.О. (outro).
- * @param options.skipOutro — для ручного теста из dev-панели: не отмечать
- *   концовку открытой и не запускать outro/сброс прогресса.
  */
-export function openEndingModal(
-  container: HTMLElement,
-  options: { skipOutro?: boolean } = {},
-): ModalHandle {
+export function openEndingModal(container: HTMLElement): ModalHandle {
   playSound('message')
 
   const course = getEndingCourse()
   const ending = ENDING_TEXTS[course]
 
   // Концовка считается открытой сразу при показе
-  if (!options.skipOutro) markEndingSeen(course)
+  markEndingSeen(course)
 
   // Музыка концовки: «Золотой путь» — свой трек, остальные — общий «плохой» финал
   playMusic(course === 'balanced' ? 'goldPath' : 'badEnd')
@@ -162,7 +172,7 @@ export function openEndingModal(
     onClose: () => {
       // Музыка звучит только пока открыто окно концовки
       stopMusic()
-      if (!options.skipOutro) showOutroModal(container)
+      showOutroModal(container)
     },
     renderContent: (onClose) => {
       const modal = document.createElement('div')
@@ -185,6 +195,13 @@ export function openEndingModal(
       text.className = 'skill-ending-text'
       text.textContent = ending.body
       body.appendChild(text)
+
+      const image = document.createElement('img')
+      image.className = 'skill-ending-image'
+      image.src = ENDING_IMAGES[course]
+      image.alt = ending.title
+      image.draggable = false
+      body.appendChild(image)
 
       modal.appendChild(body)
 

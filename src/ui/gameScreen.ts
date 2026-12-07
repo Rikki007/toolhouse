@@ -26,7 +26,6 @@ import { startShiftExpansionObserver } from '../components/shiftExpansionModal.t
 import { startFirstShiftOfferObserver } from '../components/firstShiftOfferModal.ts'
 import { startFirstStaffHintObserver } from '../components/firstStaffHintModal.ts'
 import { startFirstShiftAssignObserver } from '../components/firstShiftAssignModal.ts'
-import { renderDevPanel } from '../components/devPanel.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 
@@ -168,15 +167,7 @@ export async function renderGameScreen(
   const bottomBar = createBottomBar(container)
   container.appendChild(bottomBar.element)
 
-  // Панель ручного теста окон анализа и концовок — только в dev или по ?dev в URL
-  const devPanel =
-    import.meta.env.DEV || new URLSearchParams(window.location.search).has('dev')
-      ? renderDevPanel(container)
-      : null
-  if (devPanel) container.appendChild(devPanel)
-
   return () => {
-    devPanel?.remove()
     cleanupRacks()
     container.removeEventListener('click', onVehicleTrigger, true)
     vehicles?.cleanup()

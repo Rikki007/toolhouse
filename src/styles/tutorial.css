@@ -151,11 +151,11 @@
 
 .tutorial-accordion-panel-inner {
   /*
-   * overflow: visible, а не hidden: обрезку при анимации закрытия делает
-   * .tutorial-accordion-item (у него overflow: hidden). С hidden здесь
-   * большой раскрытый раздел обрезался бы и до скролла было бы не добраться.
+   * overflow: hidden обязателен: он даёт grid-элементу min-height: 0,
+   * иначе grid-template-rows: 0fr не сжимает панель и закрытый пункт
+   * растягивается на высоту контента. Прокрутку обеспечивает .tutorial-screen.
    */
-  overflow: visible;
+  overflow: hidden;
   /* Скрытый контент недоступен скринридеру и таб-порядку */
   visibility: hidden;
   transition: visibility 0s linear 0.28s;

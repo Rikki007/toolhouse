@@ -1031,6 +1031,16 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* Иллюстрация под текстом концовки */
+.skill-ending-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 .skill-ending-actions {
   display: flex;
   gap: 12px;
