@@ -11,6 +11,9 @@
   padding: 3svh 20px 6svh;
   min-height: 70svh;
   position: relative;
+  /* Занимаем всё доступное место внутри #app и скроллимся, если контент больше */
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 
 .tutorial-screen-head {
@@ -147,7 +150,12 @@
 }
 
 .tutorial-accordion-panel-inner {
-  overflow: hidden;
+  /*
+   * overflow: visible, а не hidden: обрезку при анимации закрытия делает
+   * .tutorial-accordion-item (у него overflow: hidden). С hidden здесь
+   * большой раскрытый раздел обрезался бы и до скролла было бы не добраться.
+   */
+  overflow: visible;
   /* Скрытый контент недоступен скринридеру и таб-порядку */
   visibility: hidden;
   transition: visibility 0s linear 0.28s;
