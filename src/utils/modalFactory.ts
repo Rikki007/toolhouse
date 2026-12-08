@@ -1,4 +1,6 @@
 import { playSound } from '../state/audioManager.ts'
+import { createCreditIcon } from './creditIcon.ts'
+import { formatMoney } from './format.ts'
 
 /**
  * Результат создания модального окна
@@ -116,13 +118,26 @@ export function showErrorModal(
 }
 
 /**
+ * Дополнительная строка в окне подтверждения: сумма, которую игрок получит.
+ * Рендерится под сообщением с иконкой кредита.
+ */
+export interface ConfirmModalDetails {
+  /** Подпись, например «К получению» */
+  label: string
+  /** Сумма */
+  amount: number
+}
+
+/**
  * Показывает модальное окно подтверждения с кнопками «Да» и «Нет».
  * «Да» вызывает onYes; «Нет» и клик по фону просто закрывают окно.
+ * @param details — необязательная строка с суммой к получению
  */
 export function showConfirmModal(
   container: HTMLElement,
   message: string,
-  onYes: () => void
+  onYes: () => void,
+  details?: ConfirmModalDetails,
 ): ModalHandle {
   playSound('message')
 
@@ -136,6 +151,23 @@ export function showConfirmModal(
       messageEl.className = 'confirm-modal-message'
       messageEl.textContent = message
       modal.appendChild(messageEl)
+
+      if (details) {
+        const detailsEl = document.createElement('div')
+        detailsEl.className = 'confirm-modal-details'
+
+        const labelEl = document.createElement('span')
+        labelEl.className = 'confirm-modal-details-label'
+        labelEl.textContent = details.label
+        detailsEl.appendChild(labelEl)
+
+        const amountEl = document.createElement('span')
+        amountEl.className = 'confirm-modal-details-amount'
+        amountEl.append(formatMoney(details.amount), createCreditIcon())
+        detailsEl.appendChild(amountEl)
+
+        modal.appendChild(detailsEl)
+      }
 
       const actions = document.createElement('div')
       actions.className = 'confirm-modal-actions'

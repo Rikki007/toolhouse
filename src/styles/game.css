@@ -183,6 +183,34 @@
   margin: 0 0 20px;
 }
 
+/* Сумма к получению в окне подтверждения продажи */
+.confirm-modal-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -8px 0 20px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.confirm-modal-details-label {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.confirm-modal-details-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+}
+
 .confirm-modal-actions {
   display: flex;
   gap: 8px;

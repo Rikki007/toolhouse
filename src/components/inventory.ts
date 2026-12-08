@@ -13,7 +13,7 @@ import { playSound } from '../state/audioManager.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { TOKENS } from '../data/tokens.ts'
 import type { TokenId } from '../types/index.ts'
-import { consumeToken, sellAllTokens, sellLootboxToken } from '../state/tokenStore.ts'
+import { consumeToken, getTokenSellPrice, sellAllTokens, sellLootboxToken } from '../state/tokenStore.ts'
 import { applyTokenEffect } from '../utils/tokenEffects.ts'
 import { openLootBoxSequence } from './lootboxModal.ts'
 import { interfaceIconImages, tokenImages } from '../assets/assetLoader.ts'
@@ -325,6 +325,28 @@ function refreshInventory(container: HTMLElement): void {
 }
 
 /**
+ * Окно подтверждения продажи: название, количество и сумма к получению.
+ * @param count — сколько копий продаём
+ * @param unitPrice — цена одной копии
+ */
+function showSellConfirm(
+  container: HTMLElement,
+  name: string,
+  count: number,
+  unitPrice: number,
+  onYes: () => void,
+): void {
+  const message = count > 1
+    ? `Вы точно хотите продать «${name}» ×${count}?`
+    : `Вы точно хотите продать «${name}»?`
+
+  showConfirmModal(container, message, onYes, {
+    label: 'К получению',
+    amount: unitPrice * count,
+  })
+}
+
+/**
  * Заполняет тело окна инвентаря секциями.
  * Вызывается и при первом рендере, и при обновлении после продажи/назначения.
  */
@@ -366,7 +388,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           item,
           undefined,
           () => {
-            showConfirmModal(container, `Вы точно хотите продать "${item.name}"?`, () => {
+            showSellConfirm(container, item.name, 1, item.cost, () => {
               playSound('buy')
               sellTechniqueItem(techId)
               refreshInventory(container)
@@ -376,7 +398,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           {
             count,
             onSellAll: () => {
-              showConfirmModal(container, `Вы точно хотите продать все "${item.name}" (${count})?`, () => {
+              showSellConfirm(container, item.name, count, item.cost, () => {
                 playSound('buy')
                 sellTechniqueItemAll(techId)
                 refreshInventory(container)
@@ -423,7 +445,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           },
           () => {
             // Продажа требует подтверждения — сумма возврата зависит от состояния shop
-            showConfirmModal(container, `Вы точно хотите продать "${item.name}"?`, () => {
+            showSellConfirm(container, item.name, 1, item.cost, () => {
               playSound('buy')
               // Продать — перемещаем в shop и возвращаем деньги
               sellItem(pickerId)
@@ -435,7 +457,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
             count,
             extraActions: buildTokenAction(pickerId),
             onSellAll: () => {
-              showConfirmModal(container, `Вы точно хотите продать все "${item.name}" (${count})?`, () => {
+              showSellConfirm(container, item.name, count, item.cost, () => {
                 playSound('buy')
                 sellItemAll(pickerId)
                 refreshInventory(container)
@@ -482,7 +504,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           },
           () => {
             // Продажа требует подтверждения — сумма возврата зависит от состояния shop
-            showConfirmModal(container, `Вы точно хотите продать "${item.name}"?`, () => {
+            showSellConfirm(container, item.name, 1, item.cost, () => {
               playSound('buy')
               // Продать — перемещаем в shop и возвращаем деньги
               sellItem(driverId)
@@ -494,7 +516,7 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
             count,
             extraActions: buildTokenAction(driverId),
             onSellAll: () => {
-              showConfirmModal(container, `Вы точно хотите продать все "${item.name}" (${count})?`, () => {
+              showSellConfirm(container, item.name, count, item.cost, () => {
                 playSound('buy')
                 sellItemAll(driverId)
                 refreshInventory(container)
@@ -547,15 +569,19 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           undefined,
           () => {
             // Продать — удаляем одну копию из инвентаря и возвращаем деньги
-            sellRiggingItem(riggingId)
-            refreshInventory(container)
+            showSellConfirm(container, item.name, 1, item.cost, () => {
+              sellRiggingItem(riggingId)
+              refreshInventory(container)
+            })
           },
           undefined,
           {
             count,
             onSellAll: () => {
-              sellRiggingItemAll(riggingId)
-              refreshInventory(container)
+              showSellConfirm(container, item.name, count, item.cost, () => {
+                sellRiggingItemAll(riggingId)
+                refreshInventory(container)
+              })
             },
           }
         )
@@ -600,13 +626,17 @@ function renderInventoryBody(body: HTMLElement, container: HTMLElement): void {
           onUse: () => useTokenFromInventory(config.id, container),
           onSell: () => {
             // Продать одну копию жетона по цене редкости
-            sellLootboxToken(config.id)
-            refreshInventory(container)
+            showSellConfirm(container, config.label, 1, getTokenSellPrice(config.id), () => {
+              sellLootboxToken(config.id)
+              refreshInventory(container)
+            })
           },
           onSellAll: () => {
             // Продать все копии этого жетона
-            sellAllTokens(config.id)
-            refreshInventory(container)
+            showSellConfirm(container, config.label, count, getTokenSellPrice(config.id), () => {
+              sellAllTokens(config.id)
+              refreshInventory(container)
+            })
           },
         },
       )
