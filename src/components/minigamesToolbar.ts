@@ -5,6 +5,7 @@ import { openInventoryModal } from './inventory.ts'
 import { renderNewsModal } from './newsModal.ts'
 import { openActingManagerModal } from './actingManagerModal.ts'
 import { getState, updateState, subscribe, markNewsRead } from '../state/state.ts'
+import { recordBoostUsed } from '../state/statsStore.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { openLootBoxSequence } from './lootboxModal.ts'
 import { playSound } from '../state/audioManager.ts'
@@ -361,6 +362,7 @@ function renderBoostButton(container: HTMLElement): HTMLElement {
 
     // Активируем буст — subscribe сам обновит кнопку и подсветку
     updateState(activateBoost(state))
+    recordBoostUsed()
     playSound('acceleration')
   })
 

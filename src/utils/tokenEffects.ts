@@ -4,6 +4,7 @@ import { grantActingXpPercent } from './actingManager.ts'
 import type { TokenId } from '../types/index.ts'
 import { BOOST_COOLDOWN_MS } from './warehouseBoost.ts'
 import { playSound } from '../state/audioManager.ts'
+import { recordBoostUsed } from '../state/statsStore.ts'
 
 /** Куда открывать лутбоксы после использования жетона */
 export interface TokenEffectOptions {
@@ -61,5 +62,6 @@ export function applyAccelerationToken(durationMs: number): void {
     boostCooldownEndsAt: newActiveUntil + BOOST_COOLDOWN_MS,
   })
 
+  recordBoostUsed()
   playSound('acceleration')
 }

@@ -9,6 +9,7 @@ import { formatMoney } from '../utils/format.ts'
 import { getTokenConfig } from '../utils/tokenLookup.ts'
 import type { TokenId } from '../types/index.ts'
 import { takeLootboxToken } from '../state/tokenStore.ts'
+import { recordLootboxOpened, recordTokenUsed } from '../state/statsStore.ts'
 import { applyTokenEffect } from '../utils/tokenEffects.ts'
 import { openStaffTokenPicker } from './staffTokenModal.ts'
 
@@ -63,6 +64,9 @@ async function runLootBox(
   container: HTMLElement,
   resolve: () => void,
 ): Promise<void> {
+  // Одно открытие = один лутбокс в статистике (тулбар, жетоны, серии)
+  recordLootboxOpened()
+
   // Показываем прелоадер
   const preloader = showPreloader(container)
 
@@ -215,11 +219,13 @@ async function runLootBox(
         }
         // Жетон лутбокса открывает свою серию, затем продолжается текущая
         if (tokenConfig.kind === 'lootbox') {
+          recordTokenUsed()
           pendingAfterClose = openLootBoxSequence(container, tokenConfig.lootboxCount ?? 1)
           closeModal()
           return
         }
         closeModal()
+        recordTokenUsed()
         applyTokenEffect(tokenConfig.id)
       })
 

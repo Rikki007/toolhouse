@@ -709,22 +709,62 @@
 }
 
 .acting-portrait-wrap {
+  position: relative;
   flex: 0 0 auto;
   width: 300px;
   height: 300px;
-  padding: 3px;
-  border-radius: 26px;
-  background: linear-gradient(160deg, #c084fc, #6d28d9);
-  box-shadow: 0 0 30px rgba(168, 85, 247, 0.55);
-  box-sizing: border-box;
 }
 
 .acting-portrait {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 23px;
+  border-radius: 1rem;
   object-fit: cover;
+  /* Растворяем края портрета в фоне, как в интро, но со всех сторон */
+  -webkit-mask-image: radial-gradient(
+    ellipse 76% 82% at 50% 44%,
+    #000 56%,
+    rgba(0, 0, 0, 0.6) 80%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 76% 82% at 50% 44%,
+    #000 56%,
+    rgba(0, 0, 0, 0.6) 80%,
+    transparent 100%
+  );
+}
+
+/* Уровень И.О. — бейдж поверх портрета */
+.acting-level-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(18, 15, 30, 0.82);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+
+/* Полоса опыта с подписью внизу портрета */
+.acting-portrait-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  /* Тёмная подложка: полоса не теряется на светлых участках портрета */
+  border-radius: 12px;
+  background: rgba(14, 11, 24, 0.72);
+  backdrop-filter: blur(1px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 .acting-hero-cards {
@@ -749,33 +789,31 @@
   color: #a1a1aa;
 }
 
-.acting-level-value {
-  margin: 4px 0 8px;
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #fff;
-}
-
 .acting-xp-bar {
-  height: 10px;
+  height: 12px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  box-sizing: border-box;
   overflow: hidden;
 }
 
 .acting-xp-fill {
   height: 100%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #a855f7, #7c3aed);
+  border-radius: 5px;
+  background: linear-gradient(90deg, #c084fc, #a855f7 45%, #7c3aed);
+  /* Лёгкое свечение, чтобы заполнение читалось на тёмной подложке */
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
   transition: width 0.3s ease;
 }
 
 .acting-xp-text {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #a1a1aa;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #e4e4e7;
   text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 /* Доход И.О.: список параметров */
@@ -1388,6 +1426,49 @@
   .acting-profile-skills-btn:hover {
     filter: brightness(1.12);
   }
+}
+
+/* Карточка-кнопка «Отчёт И.О.» в колонке карточек */
+.acting-stats-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: rgba(28, 24, 45, 0.85);
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  box-shadow: inset 0 0 24px rgba(124, 58, 237, 0.12);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: filter 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .acting-stats-btn:hover {
+    filter: brightness(1.15);
+    border-color: rgba(168, 85, 247, 0.7);
+  }
+}
+
+.acting-stats-btn-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.acting-stats-btn-hint {
+  font-size: 12px;
+  color: #a1a1aa;
+}
+
+/* Строка отчёта И.О. — чуть крупнее обычной строки профиля */
+.acting-stats-row {
+  font-size: 14px;
 }
 
 @media (max-width: 760px) {
@@ -2130,12 +2211,13 @@
 .pwa-update-banner {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  top: calc(5rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 300;
   box-sizing: border-box;
   max-width: calc(100% - 32px);
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;

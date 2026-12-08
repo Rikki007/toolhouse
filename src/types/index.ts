@@ -22,6 +22,7 @@ export type { MasterUpgrades } from './masterUpgrades.ts'
 export type { AchievementId, AchievementStatus, AchievementsState } from './achievements.ts'
 export { MAX_MASTER_UPGRADES } from './masterUpgrades.ts'
 export type { TokenId, TokenConfig } from './tokens.ts'
+export type { PlayerStats } from './stats.ts'
 export type {
   ActingBranchId,
   ActingBranchColor,

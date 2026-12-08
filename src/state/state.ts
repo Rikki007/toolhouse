@@ -1,4 +1,4 @@
-import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId } from '../types/index.ts'
+import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId, PlayerStats } from '../types/index.ts'
 import type { EndingCourse } from '../data/skillAnalysis.ts'
 import { defaultSettings } from './settingsStore.ts'
 import { orderPickersList, reachTrucksList } from '../data/equipment.ts'
@@ -69,6 +69,31 @@ const DEFAULT_INVENTORY: ShopState = {
   },
   rigging: [],
   tokens: [],
+}
+
+/** Статистика новой игры: все счётчики с нуля */
+const DEFAULT_PLAYER_STATS: PlayerStats = {
+  lootboxesOpened: 0,
+  boostsUsed: 0,
+  tokensUsed: 0,
+  playTimeMs: 0,
+}
+
+/**
+ * Приводит сохранённую статистику к актуальному виду.
+ * У старых сейвов поля нет — считаем счётчики с нуля,
+ * некорректные значения (отрицательные, не числа) отбрасываем.
+ */
+function migratePlayerStats(data: Partial<PlayerStats> | undefined): PlayerStats {
+  const toCount = (value: unknown): number =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
+
+  return {
+    lootboxesOpened: toCount(data?.lootboxesOpened),
+    boostsUsed: toCount(data?.boostsUsed),
+    tokensUsed: toCount(data?.tokensUsed),
+    playTimeMs: toCount(data?.playTimeMs),
+  }
 }
 
 /** Миграция: старый InventoryState → новый ShopState */
@@ -237,6 +262,8 @@ export interface AppState {
   boostActiveUntil: number
   /** Timestamp окончания кулдауна буста */
   boostCooldownEndsAt: number
+  /** Накопленная статистика игрока (для отчёта И.О.) */
+  stats: PlayerStats
   /** Прогресс И.О.: уровень, опыт и уровни навыков дерева */
   actingManager: ActingManagerState
   /** Последний уровень И.О., который игрок уже видел (для индикатора на кнопке) */
@@ -681,6 +708,7 @@ function normalizeState(parsed: Partial<AppState>): AppState {
     achievements: parsed.achievements ?? {},
     boostActiveUntil: parsed.boostActiveUntil ?? 0,
     boostCooldownEndsAt: parsed.boostCooldownEndsAt ?? 0,
+    stats: migratePlayerStats(parsed.stats),
     actingManager: actingManagerState,
     // Старые сейвы без поля: считаем текущий уровень уже просмотренным
     actingSeenLevel: parsed.actingSeenLevel ?? actingManagerState.level,
@@ -780,6 +808,7 @@ function loadState(): AppState {
       achievements: {},
       boostActiveUntil: 0,
       boostCooldownEndsAt: 0,
+      stats: { ...DEFAULT_PLAYER_STATS },
       actingManager: migrateActingManager(null),
       actingSeenLevel: 1,
       introSeen: true,
@@ -834,6 +863,7 @@ function createDefaultState(): AppState {
     achievements: {},
     boostActiveUntil: 0,
     boostCooldownEndsAt: 0,
+    stats: { ...DEFAULT_PLAYER_STATS },
     actingManager: migrateActingManager(null),
     actingSeenLevel: 1,
     introSeen: false,

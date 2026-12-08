@@ -18,6 +18,7 @@ import { getState, calculateOfflineIncome, applyOfflineIncome, addNewsItem, mark
 import { formatMoney } from '../utils/format.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { setupClicker } from '../utils/clicker.ts'
+import { startPlayTimeTracking } from '../utils/playTimeTracker.ts'
 import { startGlobalEventsObserver } from '../utils/globalEvents.ts'
 import { startLevelRewardObserver } from '../components/levelRewardModal.ts'
 import { startEquipmentUnlockObserver } from '../components/equipmentUnlockModal.ts'
@@ -121,6 +122,9 @@ export async function renderGameScreen(
   // Запускаем трекинг оффлайн-дохода
   startPassiveIncomeTracking()
 
+  // Считаем время, проведённое в игре (для отчёта И.О.)
+  const stopPlayTime = startPlayTimeTracking()
+
   // Окна анализа по закрытым гейтам разветвлений (11, 19, 27, 35 и 42 уровни).
   const stopSkillAnalysis = startSkillAnalysisWatcher(container)
 
@@ -184,6 +188,7 @@ export async function renderGameScreen(
     stopLevelRewards()
     bottomBar.cleanup()
     stopPassiveIncomeTracking()
+    stopPlayTime()
   }
 }
 

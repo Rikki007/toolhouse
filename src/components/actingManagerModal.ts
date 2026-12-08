@@ -1,7 +1,7 @@
 import type { ActingBranch, ActingBranchId } from '../types/index.ts'
 import { createModal } from '../utils/modalFactory.ts'
 import { playSound } from '../state/audioManager.ts'
-import { formatMoney, formatNumber, pluralRu } from '../utils/format.ts'
+import { formatDuration, formatMoney, formatNumber, pluralRu } from '../utils/format.ts'
 import { ACTING_BRANCHES, ACTING_MANAGER_PROFILE } from '../data/actingManager.ts'
 import {
   getActingAvailablePoints,
@@ -15,6 +15,7 @@ import {
 } from '../utils/actingManager.ts'
 import { actingParamImages, mastersImages } from '../assets/assetLoader.ts'
 import { getState, markActingLevelSeen } from '../state/state.ts'
+import { getStats } from '../state/statsStore.ts'
 import { openActingSkillModal } from './actingSkillModal.ts'
 
 /**
@@ -232,8 +233,32 @@ function createIncomeChartCard(): HTMLElement {
   return card
 }
 
+/** Карточка-кнопка «Отчёт И.О.»: запрос статистики у Анастасии */
+function createStatsCard(onOpen: () => void): HTMLButtonElement {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.className = 'acting-stats-btn'
+
+  const title = document.createElement('span')
+  title.className = 'acting-stats-btn-title'
+  title.textContent = 'Отчёт И.О.'
+  btn.appendChild(title)
+
+  const hint = document.createElement('span')
+  hint.className = 'acting-stats-btn-hint'
+  hint.textContent = 'Статистика вашей работы на складе'
+  btn.appendChild(hint)
+
+  btn.addEventListener('click', () => {
+    playSound('click')
+    onOpen()
+  })
+
+  return btn
+}
+
 /** Блок с портретом, уровнем и доходами И.О. */
-function createHero(): HTMLElement {
+function createHero(onOpenStats: () => void): HTMLElement {
   const { level, xp, nextXp, progress } = getActingLevelProgress()
 
   const hero = document.createElement('section')
@@ -253,34 +278,30 @@ function createHero(): HTMLElement {
     portrait.draggable = false
     portraitWrap.appendChild(portrait)
   }
+
+  // Уровень — бейдж поверх портрета, в правом верхнем углу
+  const levelBadge = document.createElement('span')
+  levelBadge.className = 'acting-level-badge'
+  levelBadge.textContent = `Ур. ${level}`
+  levelBadge.title = 'Уровень И.О.'
+  portraitWrap.appendChild(levelBadge)
+
+  // Опыт до следующего уровня — полоса и подпись внизу портрета
+  const portraitProgress = document.createElement('div')
+  portraitProgress.className = 'acting-portrait-progress'
+  portraitProgress.appendChild(createXpBar(progress))
+
+  const xpText = document.createElement('div')
+  xpText.className = 'acting-xp-text'
+  xpText.textContent = `${formatNumber(xp)} / ${formatNumber(nextXp)} XP`
+  portraitProgress.appendChild(xpText)
+  portraitWrap.appendChild(portraitProgress)
+
   portraitBlock.appendChild(portraitWrap)
   hero.appendChild(portraitBlock)
 
   const cards = document.createElement('div')
   cards.className = 'acting-hero-cards'
-
-  // Уровень
-  const levelCard = document.createElement('div')
-  levelCard.className = 'acting-card acting-level-card'
-
-  const levelTitle = document.createElement('div')
-  levelTitle.className = 'acting-card-title'
-  levelTitle.textContent = 'Уровень И.О.'
-  levelCard.appendChild(levelTitle)
-
-  const levelValue = document.createElement('div')
-  levelValue.className = 'acting-level-value'
-  levelValue.textContent = String(level)
-  levelCard.appendChild(levelValue)
-
-  levelCard.appendChild(createXpBar(progress))
-
-  const xpText = document.createElement('div')
-  xpText.className = 'acting-xp-text'
-  xpText.textContent = `${formatNumber(xp)} / ${formatNumber(nextXp)} XP`
-  levelCard.appendChild(xpText)
-
-  cards.appendChild(levelCard)
 
   // Доходы И.О.
   const incomeCard = document.createElement('div')
@@ -309,6 +330,7 @@ function createHero(): HTMLElement {
   incomeCard.appendChild(incomeList)
   cards.appendChild(incomeCard)
   cards.appendChild(createIncomeChartCard())
+  cards.appendChild(createStatsCard(onOpenStats))
   hero.appendChild(cards)
 
   return hero
@@ -565,6 +587,89 @@ function openActingProfileModal(container: HTMLElement, onOpenSkills: () => void
   })
 }
 
+/** Строка отчёта с подписью И.О. */
+function createStatsReportRow(label: string, value: string): HTMLElement {
+  const row = createProfileStatRow(label, value)
+  row.classList.add('acting-stats-row')
+  return row
+}
+
+/**
+ * Модалка «Отчёт И.О.»: накопленная статистика игрока от лица Анастасии.
+ * Открывается поверх модалки И.О. через штатный стек createModal.
+ */
+function openActingStatsModal(container: HTMLElement): void {
+  createModal(container, {
+    overlayClass: 'acting-profile-overlay',
+    renderContent: (onClose) => {
+      const modal = document.createElement('div')
+      modal.className = 'acting-profile-modal'
+
+      const header = document.createElement('div')
+      header.className = 'acting-skill-header'
+
+      const title = document.createElement('h3')
+      title.className = 'acting-skill-title'
+      title.textContent = 'Отчёт И.О.'
+      header.appendChild(title)
+
+      const closeBtn = document.createElement('button')
+      closeBtn.type = 'button'
+      closeBtn.className = 'modal-close-btn acting-skill-close'
+      closeBtn.textContent = '×'
+      closeBtn.setAttribute('aria-label', 'Закрыть')
+      closeBtn.addEventListener('click', () => {
+        playSound('click')
+        onClose()
+      })
+      header.appendChild(closeBtn)
+
+      modal.appendChild(header)
+
+      const body = document.createElement('div')
+      body.className = 'acting-profile-body'
+
+      const avatarSrc = getActingAvatarSrc()
+      if (avatarSrc) {
+        const avatar = document.createElement('img')
+        avatar.className = 'acting-profile-avatar'
+        avatar.src = avatarSrc
+        avatar.alt = ACTING_MANAGER_PROFILE.name
+        avatar.draggable = false
+        body.appendChild(avatar)
+      }
+
+      const intro = document.createElement('p')
+      intro.className = 'acting-profile-bio'
+      intro.textContent = 'Собрала сводку по вашей работе на складе за всё время.'
+      body.appendChild(intro)
+
+      const state = getState()
+      const stats = getStats()
+
+      const rows = document.createElement('div')
+      rows.className = 'acting-skill-stats'
+      rows.appendChild(
+        createStatsReportRow('Открыто лутбоксов', formatNumber(stats.lootboxesOpened)),
+      )
+      rows.appendChild(
+        createStatsReportRow('Использовано ускорений', formatNumber(stats.boostsUsed)),
+      )
+      rows.appendChild(
+        createStatsReportRow('Использовано жетонов', formatNumber(stats.tokensUsed)),
+      )
+      rows.appendChild(createStatsReportRow('Время в игре', formatDuration(stats.playTimeMs)))
+      rows.appendChild(
+        createStatsReportRow('Кликов сделано', formatNumber(state.clicks)),
+      )
+      body.appendChild(rows)
+
+      modal.appendChild(body)
+      return modal
+    },
+  })
+}
+
 /** Дерево развития: И.О. и три навыка, соединённые линиями */
 function createTree(
   onOpenSkill: (branchId: ActingBranchId) => void,
@@ -671,9 +776,14 @@ function renderActingManagerModal(
     })
   }
 
+  /** Отчёт со статистикой игрока от лица И.О. */
+  const openStats = (): void => {
+    openActingStatsModal(container)
+  }
+
   /** Перерисовывает тело модалки: после улучшения навыка значения меняются */
   function renderBody(): void {
-    body.replaceChildren(createHero(), createTree(openSkill, openProfile))
+    body.replaceChildren(createHero(openStats), createTree(openSkill, openProfile))
   }
 
   renderBody()

@@ -1,5 +1,6 @@
 import { getState, updateState } from './state.ts'
 import { updateStateWithIncome } from './shiftsStore.ts'
+import { recordTokenUsed } from './statsStore.ts'
 import { getTokenConfig } from '../utils/tokenLookup.ts'
 import { applyStarUpgrade, getUpgradeableStaff } from '../utils/staffUpgrades.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
@@ -26,6 +27,7 @@ export function consumeToken(tokenId: TokenId): ReturnType<typeof getTokenConfig
     },
   })
 
+  recordTokenUsed()
   return getTokenConfig(tokenId)
 }
 
@@ -163,5 +165,6 @@ export function applyLevelUpTokenToStaff(
     staffUpgrades: applied.upgrades,
   })
 
+  recordTokenUsed()
   return { config, spent: applied.spent, leftover: applied.leftover }
 }
