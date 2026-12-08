@@ -18,6 +18,7 @@ import { formatMoney } from './format.ts'
 import { createCreditIcon } from './creditIcon.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
+import { calculateStaffKpi, calculateTechniqueIncome } from './passiveIncome.ts'
 
 /**
  * Создаёт массив слотов заданного количества.
@@ -294,6 +295,123 @@ function rerenderStaffDetail(
   }
 }
 
+/** Товар в селекторе вместе с количеством его копий в инвентаре */
+interface GroupedSelectorItem<T> {
+  item: T
+  count: number
+}
+
+/**
+ * Схлопывает одинаковые товары (по id) в одну позицию и считает копии.
+ * Порядок — по первому появлению в инвентаре.
+ */
+function groupSelectorItems<T extends { id: string }>(items: T[]): GroupedSelectorItem<T>[] {
+  const groups = new Map<string, GroupedSelectorItem<T>>()
+  for (const item of items) {
+    const existing = groups.get(item.id)
+    if (existing) {
+      existing.count += 1
+    } else {
+      groups.set(item.id, { item, count: 1 })
+    }
+  }
+  return [...groups.values()]
+}
+
+/** Бейдж «×N» в правом верхнем углу позиции селектора */
+function createSelectorCountBadge(count: number): HTMLElement {
+  const badge = document.createElement('span')
+  badge.className = 'equipment-selector-item-count'
+  badge.textContent = `×${count}`
+  return badge
+}
+
+/**
+ * Насколько изменится производительность сотрудника (KPI), если надеть предмет, %.
+ * Сравниваем KPI с текущими слотами и KPI после замены одного слота,
+ * поэтому учитываются и легендарный комплект, и остальное снаряжение.
+ * null — сотрудник не найден или его KPI нулевой.
+ */
+function getEquipmentKpiDeltaPercent(
+  shiftStaff: ShiftStaff | null,
+  equipmentSlot: 'headdress' | 'uniform' | 'tool',
+  riggingId: string,
+): number | null {
+  if (!shiftStaff) return null
+
+  const upgrades = getState().staffUpgrades
+  const baseKpi = calculateStaffKpi(shiftStaff, upgrades)
+  if (baseKpi <= 0) return null
+
+  const nextStaff: ShiftStaff = {
+    ...shiftStaff,
+    slots: { ...shiftStaff.slots, [equipmentSlot]: riggingId },
+  }
+  const nextKpi = calculateStaffKpi(nextStaff, upgrades)
+
+  return ((nextKpi - baseKpi) / baseKpi) * 100
+}
+
+/** Блок изменения производительности: ↑ зелёный, ↓ красный, 0 белый */
+function createKpiChangeBlock(
+  deltaPercent: number,
+  title = 'Изменение производительности сотрудника',
+): HTMLElement {
+  const percent = Math.round(deltaPercent)
+
+  const block = document.createElement('span')
+  block.className = 'equipment-selector-item-kpi'
+  block.title = title
+
+  if (percent > 0) {
+    block.classList.add('equipment-selector-item-kpi-up')
+    block.textContent = `↑ ${percent}`
+  } else if (percent < 0) {
+    block.classList.add('equipment-selector-item-kpi-down')
+    block.textContent = `↓ ${Math.abs(percent)}`
+  } else {
+    block.classList.add('equipment-selector-item-kpi-zero')
+    block.textContent = '0'
+  }
+
+  return block
+}
+
+/**
+ * Насколько изменится доход сотрудника (KPI + доход техники), если надеть технику, %.
+ * Техника не входит в KPI, но приносит свой вклад в доход смены,
+ * поэтому базой служит полный доход сотрудника с текущей техникой.
+ * null — сотрудник не найден или его доход нулевой.
+ */
+function getTechniqueDeltaPercent(
+  shiftStaff: ShiftStaff | null,
+  techniqueId: string,
+): number | null {
+  if (!shiftStaff) return null
+
+  const upgrades = getState().staffUpgrades
+  const kpi = calculateStaffKpi(shiftStaff, upgrades)
+  const baseIncome = kpi + calculateTechniqueIncome(shiftStaff.slots.technique)
+  if (baseIncome <= 0) return null
+
+  const nextIncome = kpi + calculateTechniqueIncome(techniqueId)
+  return ((nextIncome - baseIncome) / baseIncome) * 100
+}
+
+/** Сотрудник в указанном слоте смены (в старом формате — без надетого снаряжения) */
+function getShiftStaffAt(shiftId: number, role: 'forklift' | 'picker', slotIndex: number): ShiftStaff | null {
+  const personnel = getShiftPersonnel(shiftId)
+  const current = role === 'forklift'
+    ? personnel.reachTruckDrivers[slotIndex]
+    : personnel.pickers[slotIndex]
+
+  if (!current) return null
+  if (typeof current === 'string') {
+    return { id: current, slots: { headdress: null, uniform: null, tool: null, technique: null } }
+  }
+  return current
+}
+
 /** Открыть модальное окно выбора снаряжения */
 function openEquipmentSelectorModal(
   container: HTMLElement,
@@ -382,7 +500,10 @@ function openEquipmentSelectorModal(
         empty.textContent = 'Нет доступного снаряжения'
         body.appendChild(empty)
       } else {
-        for (const rigging of availableRigging) {
+        // Сотрудник нужен для оценки изменения производительности у каждой вещи
+        const shiftStaff = getShiftStaffAt(shiftId, role, slotIndex)
+
+        for (const { item: rigging, count } of groupSelectorItems(availableRigging)) {
           const item = document.createElement('div')
           item.className = 'equipment-selector-item'
           if (rigging.id === currentRiggingId) {
@@ -402,6 +523,13 @@ function openEquipmentSelectorModal(
           nameEl.className = 'equipment-selector-item-name'
           nameEl.textContent = rigging.name
           item.appendChild(nameEl)
+
+          // Количество копий: одинаковые товары схлопнуты в одну позицию
+          if (count > 1) item.appendChild(createSelectorCountBadge(count))
+
+          // Изменение производительности сотрудника при надевании
+          const deltaPercent = getEquipmentKpiDeltaPercent(shiftStaff, equipmentSlot, rigging.id)
+          if (deltaPercent !== null) item.appendChild(createKpiChangeBlock(deltaPercent))
 
           item.addEventListener('click', () => {
             playSound(equipSound)
@@ -492,7 +620,10 @@ function openTechniqueSelectorModal(
         empty.textContent = 'Нет доступной техники'
         body.appendChild(empty)
       } else {
-        for (const equip of availableTechnique) {
+        // Сотрудник нужен для оценки изменения дохода у каждой единицы техники
+        const shiftStaff = getShiftStaffAt(shiftId, role, slotIndex)
+
+        for (const { item: equip, count } of groupSelectorItems(availableTechnique)) {
           const item = document.createElement('div')
           item.className = 'equipment-selector-item'
           if (equip.id === currentTechniqueId) {
@@ -510,6 +641,15 @@ function openTechniqueSelectorModal(
           nameEl.className = 'equipment-selector-item-name'
           nameEl.textContent = equip.name
           item.appendChild(nameEl)
+
+          // Количество копий: одинаковые товары схлопнуты в одну позицию
+          if (count > 1) item.appendChild(createSelectorCountBadge(count))
+
+          // Изменение дохода сотрудника при закреплении техники
+          const deltaPercent = getTechniqueDeltaPercent(shiftStaff, equip.id)
+          if (deltaPercent !== null) {
+            item.appendChild(createKpiChangeBlock(deltaPercent, 'Изменение дохода сотрудника'))
+          }
 
           item.addEventListener('click', () => {
             playSound('forklift')

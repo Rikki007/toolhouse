@@ -1342,9 +1342,17 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  /*
+   * Только вертикальный скролл. По горизонтали контейнер переполняется
+   * на доли пикселя из-за округления — этого хватает, чтобы Chrome
+   * нарисовал горизонтальный скроллбар, хотя ни один элемент не вылезает.
+   */
+  overflow-x: hidden;
   overflow-y: auto;
+  box-sizing: border-box;
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 
 .staff-detail-avatar {
@@ -1402,6 +1410,7 @@
 .staff-detail-equipment-slot {
   flex: 1;
   aspect-ratio: 1;
+  box-sizing: border-box;
   background: rgba(255, 255, 255, 0.03);
   border: 1px dashed rgba(255, 255, 255, 0.15);
   border-radius: 12px;
@@ -1694,6 +1703,7 @@
 }
 
 .equipment-selector-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1728,6 +1738,49 @@
   font-size: 14px;
   color: rgba(255, 255, 255, 0.8);
   font-weight: 500;
+}
+
+/* Количество одинаковых товаров в одной позиции: ×2, ×3… */
+.equipment-selector-item-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #c7d2fe;
+  pointer-events: none;
+}
+
+/* Изменение производительности сотрудника при надевании вещи */
+.equipment-selector-item-kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.equipment-selector-item-kpi-up {
+  color: #4ade80;
+}
+
+.equipment-selector-item-kpi-down {
+  color: #f87171;
+}
+
+.equipment-selector-item-kpi-zero {
+  color: #fff;
 }
 
 /* ===== Lootbox Reward Card ===== */
@@ -1951,6 +2004,7 @@
 /* ===== Жетон повышения уровня ===== */
 .staff-token-btn {
   width: 100%;
+  box-sizing: border-box;
   padding: 10px 14px;
   background: rgba(99, 102, 241, 0.15);
   border: 1px solid rgba(99, 102, 241, 0.4);
