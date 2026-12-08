@@ -5,7 +5,7 @@
  * после vite build; править вручную нужно только этот файл.
  */
 
-const CACHE_NAME = 'toolhouse-2e4aa7653de4'
+const CACHE_NAME = 'toolhouse-5974b49e37d4'
 const BASE = '/toolhouse/'
 const PRECACHE_URLS = [
   "/toolhouse/assets/Filter-Ds365rBH.js",
@@ -62,7 +62,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/braking-CqR0OLXc.mp3",
   "/toolhouse/assets/breakdownLog-B5b3nNAi.png",
   "/toolhouse/assets/briefings-BDWPOoRH.png",
-  "/toolhouse/assets/browserAll-DEDFAjwr.js",
+  "/toolhouse/assets/browserAll-CtNtL5A1.js",
   "/toolhouse/assets/butcher-C4KwplzC.png",
   "/toolhouse/assets/butcherCloses-CSnSgRfO.png",
   "/toolhouse/assets/buy-BRJMLZbz.mp3",
@@ -177,9 +177,9 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/implementationWMS-DftDw37-.png",
   "/toolhouse/assets/incidentConcealment-ojjrnKy6.png",
   "/toolhouse/assets/independentCollective-CInpScAL.png",
-  "/toolhouse/assets/index-DWfy8ZZV.js",
-  "/toolhouse/assets/index-qF7KoFfR.css",
-  "/toolhouse/assets/init-G27jguF-.js",
+  "/toolhouse/assets/index-CyTGnyom.css",
+  "/toolhouse/assets/index-DIKAJ18N.js",
+  "/toolhouse/assets/init-C4Pjs-VH.js",
   "/toolhouse/assets/injuryLog-BnvXw-Nm.png",
   "/toolhouse/assets/investmentPortfolio-BO_lfzJ8.png",
   "/toolhouse/assets/isaacTed-BiYNzpLZ.png",
@@ -377,7 +377,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/verstappenHelmet-C4iHCtkU.png",
   "/toolhouse/assets/verstappenTed-DICV92ju.png",
   "/toolhouse/assets/videoSurveillanceSystem-DZNiDEwH.png",
-  "/toolhouse/assets/webworkerAll-CCyt9qlw.js",
+  "/toolhouse/assets/webworkerAll-5JlTdsYh.js",
   "/toolhouse/assets/witcher-KVKbj5Z8.png",
   "/toolhouse/assets/witcherCloses-BEHAsB5D.png",
   "/toolhouse/assets/witcherHelmet-CZcEB_Pp.png",
