@@ -11,6 +11,7 @@ import {
   ACTING_TOKEN_MAX_LEVELS,
 } from '../data/actingManager.ts'
 import { pluralRu } from './format.ts'
+import { getBoostMultiplierForLevel } from './warehouseBoost.ts'
 import { actingParamImages, coinFrames, interfaceIconImages, tokenImages } from '../assets/assetLoader.ts'
 import {
   getActingExpectedTokensPerHour,
@@ -82,6 +83,7 @@ export function getActingSpentPoints(): number {
   return (
     (acting.branches.performance ?? 0) +
     (acting.branches.duration ?? 0) +
+    (acting.branches.boost ?? 0) +
     (acting.tokenUpgrades.frequency ?? 0) +
     (acting.tokenUpgrades.chance ?? 0) +
     (acting.tokenUpgrades.value ?? 0)
@@ -117,7 +119,7 @@ export function grantActingXpPercent(percent: number): number {
  * Стоимость следующего уровня любого навыка (хаускоины).
  * База фиксированная и не зависит от пассивного дохода: игрок влияет на доход
  * через состав смен, поэтому привязка к нему позволяла бы сбивать цену.
- * Рост ступенчатый: ×1.5 до 25-го уровня, ×1.2 до 50-го, дальше ×1.1.
+ * Рост ступенчатый: ×1.3 до 25-го уровня, ×1.2 до 40-го, дальше ×1.1.
  */
 export function getActingUpgradeCost(): number {
   const spent = getActingSpentPoints()
@@ -218,8 +220,16 @@ export function getActingBranchEffectText(branchId: ActingBranchId, level: numbe
   if (branchId === 'duration') {
     return getActingDurationHoursText(getActingOfflineDurationMs(level))
   }
+  if (branchId === 'boost') {
+    return `×${getActingBoostMultiplierText(level)}`
+  }
   // «Сбор жетонов» прокачивается тремя параметрами — показываем ожидаемый доход
   return getActingTokensPerHourText()
+}
+
+/** Множитель ускорения для указанного уровня в виде строки: «2.4» */
+export function getActingBoostMultiplierText(level: number): string {
+  return getBoostMultiplierForLevel(level).toFixed(1).replace(/\.0$/, '')
 }
 
 /** Распределение цветов жетонов для уровня «Ценности»: «красные 60% + зелёные 30% + золотые 10%» */

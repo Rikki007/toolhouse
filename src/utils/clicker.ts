@@ -19,7 +19,7 @@ export function setupClicker(deps: ClickerDeps): { cleanup: () => void } {
     const state = getState()
     const passiveIncome = state.passiveIncomePerSecond
     if (passiveIncome > 0) {
-      const multiplier = getBoostMultiplier(state)
+      const multiplier = getBoostMultiplier(state, state.actingManager.branches.boost ?? 0)
       const newMoney = state.money + passiveIncome * multiplier
       updateState({ money: newMoney })
       if (moneyEl) moneyEl.textContent = formatMoney(newMoney)
@@ -34,7 +34,7 @@ export function setupClicker(deps: ClickerDeps): { cleanup: () => void } {
     // За один клик начисляем столько же, сколько приносит пассивный доход в секунду
     const state = getState()
     const incomePerClick = state.passiveIncomePerSecond
-    const multiplier = getBoostMultiplier(state)
+    const multiplier = getBoostMultiplier(state, state.actingManager.branches.boost ?? 0)
     const newMoney = state.money + incomePerClick * multiplier
     updateState({ money: newMoney, clicks: state.clicks + 1 })
     if (moneyEl) moneyEl.textContent = formatMoney(newMoney)

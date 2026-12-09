@@ -1,8 +1,8 @@
 /** ID навыков дерева развития И.О. */
-export type ActingBranchId = 'performance' | 'duration' | 'tokens'
+export type ActingBranchId = 'performance' | 'duration' | 'tokens' | 'boost'
 
 /** Цвет подсветки навыка */
-export type ActingBranchColor = 'blue' | 'purple' | 'green'
+export type ActingBranchColor = 'blue' | 'purple' | 'green' | 'orange'
 
 /** Цвет добытого жетона */
 export type ActingTokenColor = 'red' | 'green' | 'gold'

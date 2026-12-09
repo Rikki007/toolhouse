@@ -12,6 +12,7 @@ import { playSound } from '../state/audioManager.ts'
 import {
   activateBoost,
   formatTime,
+  getBoostMultiplierForLevel,
   getTimeRemaining,
   startBoost,
 } from '../utils/warehouseBoost.ts'
@@ -293,6 +294,10 @@ function renderBoostButton(container: HTMLElement): HTMLElement {
     const cooldownRemaining = getTimeRemaining(state.boostCooldownEndsAt)
     const clickArea = container.querySelector('.game-click-area')
     const isActive = activeRemaining > 0
+
+    // Подсказка показывает текущий множитель — его качает навык «Ускорение» И.О.
+    const multiplier = getBoostMultiplierForLevel(state.actingManager.branches.boost ?? 0)
+    btn.title = `Ускорение склада · доход ×${multiplier}`
 
     // Звук окончания ускорения — при переходе «активен → не активен»
     if (wasBoostActive && !isActive) {

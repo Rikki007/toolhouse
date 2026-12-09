@@ -67,6 +67,15 @@ export const ACTING_TOKEN_MAX_LEVELS: Record<ActingTokenParam, number> = {
   value: ACTING_TOKEN_DISTRIBUTION.length - 1,
 }
 
+/** Множитель дохода ускорения без прокачки: ×2 */
+export const ACTING_BOOST_MULTIPLIER_BASE = 2
+
+/** Прибавка к множителю ускорения за уровень «Ускорения»: +0.2 */
+export const ACTING_BOOST_MULTIPLIER_STEP = 0.2
+
+/** Потолок множителя ускорения: ×4 */
+export const ACTING_BOOST_MULTIPLIER_MAX = 4
+
 /** Максимальный уровень каждого навыка */
 export const ACTING_MAX_BRANCH_LEVELS: Record<ActingBranchId, number> = {
   // (100% - 40%) / 2% = 30 уровней
@@ -78,6 +87,8 @@ export const ACTING_MAX_BRANCH_LEVELS: Record<ActingBranchId, number> = {
     ACTING_TOKEN_MAX_LEVELS.frequency +
     ACTING_TOKEN_MAX_LEVELS.chance +
     ACTING_TOKEN_MAX_LEVELS.value,
+  // (×4 - ×2) / 0.2 = 10 уровней
+  boost: (ACTING_BOOST_MULTIPLIER_MAX - ACTING_BOOST_MULTIPLIER_BASE) / ACTING_BOOST_MULTIPLIER_STEP,
 }
 
 /**
@@ -85,10 +96,10 @@ export const ACTING_MAX_BRANCH_LEVELS: Record<ActingBranchId, number> = {
  * Не зависит от пассивного дохода: игрок может менять состав смен и доход,
  * а цена навыков должна оставаться стабильной.
  */
-export const ACTING_SKILL_COST_BASE = 60_000
+export const ACTING_SKILL_COST_BASE = 45_000
 
 /** Во сколько раз дорожает каждый следующий уровень до первого порога */
-export const ACTING_SKILL_COST_MULTIPLIER = 1.5
+export const ACTING_SKILL_COST_MULTIPLIER = 1.3
 
 /** Номер уровня, до которого (включительно) действует первый шаг роста */
 export const ACTING_SKILL_COST_FIRST_STEP_LEVEL = 25
@@ -97,7 +108,7 @@ export const ACTING_SKILL_COST_FIRST_STEP_LEVEL = 25
 export const ACTING_SKILL_COST_MID_MULTIPLIER = 1.2
 
 /** Номер уровня, до которого (включительно) действует второй шаг роста */
-export const ACTING_SKILL_COST_MID_STEP_LEVEL = 50
+export const ACTING_SKILL_COST_MID_STEP_LEVEL = 40
 
 /** Множитель роста цены после второго порога */
 export const ACTING_SKILL_LATE_COST_MULTIPLIER = 1.1
@@ -137,5 +148,13 @@ export const ACTING_BRANCHES: ActingBranch[] = [
     color: 'purple',
     description:
       'Жетоны добываются розыгрышами. «Частота» — сколько розыгрышей происходит за час оффлайна, «Вероятность» — шанс, что розыгрыш даст жетон, «Ценность» — распределение выпавших жетонов по цветам. Тип жетона случаен: лутбокс, ускорение или улучшение персонала.',
+  },
+  {
+    id: 'boost',
+    label: 'Ускорение',
+    iconKey: 'boost',
+    color: 'orange',
+    description:
+      'Насколько усиливается доход во время ускорения склада. Без прокачки — ×2, каждый уровень добавляет ×0.2. Максимум — ×4: ускорение действует на пассивный доход и на доход от кликов.',
   },
 ]

@@ -34,6 +34,7 @@ import actingFirstMet from './masters/actingFirstMet.png'
 import actingPerformance from './acting/performance.png'
 import actingDuration from './acting/duration.png'
 import actingTokens from './acting/kollectingTokens.png'
+import actingBoost from './acting/acceleration.png'
 
 // Иконки уровней мастеров
 import masterLevelFirst from './masters/first.png'
@@ -417,6 +418,7 @@ export const actingParamImages: Record<string, string> = {
   performance: actingPerformance,
   duration: actingDuration,
   tokens: actingTokens,
+  boost: actingBoost,
 }
 
 export const linkIconImages: Record<string, string> = {

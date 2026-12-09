@@ -1,9 +1,14 @@
+import {
+  ACTING_BOOST_MULTIPLIER_BASE,
+  ACTING_BOOST_MULTIPLIER_MAX,
+  ACTING_BOOST_MULTIPLIER_STEP,
+} from '../data/actingManager.ts'
+
 /**
  * Константы буста «Ускорение работы склада».
  */
 export const BOOST_DURATION_MS = 30_000  // 30 секунд
 export const BOOST_COOLDOWN_MS = 5 * 60_000  // 5 минут
-export const BOOST_MULTIPLIER = 2  // двойной доход
 
 /**
  * Запускает буст.
@@ -45,10 +50,25 @@ export function isBoostActive(state: { boostActiveUntil: number; boostCooldownEn
 }
 
 /**
- * Получает множитель дохода от буста (1 или 2).
+ * Множитель дохода ускорения для указанного уровня навыка «Ускорение» И.О.
+ * Без прокачки ×2, каждый уровень +0.2, потолок ×4.
  */
-export function getBoostMultiplier(state: { boostActiveUntil: number; boostCooldownEndsAt: number }): number {
-  return isBoostActive(state) ? BOOST_MULTIPLIER : 1
+export function getBoostMultiplierForLevel(level: number): number {
+  const raw = ACTING_BOOST_MULTIPLIER_BASE + ACTING_BOOST_MULTIPLIER_STEP * Math.max(0, level)
+  const capped = Math.min(ACTING_BOOST_MULTIPLIER_MAX, raw)
+  // Шаг 0.2 в двоичной дроби даёт погрешность — округляем до десятых
+  return Math.round(capped * 10) / 10
+}
+
+/**
+ * Получает множитель дохода от буста (1, если буст неактивен).
+ * @param boostLevel — уровень навыка «Ускорение» И.О.
+ */
+export function getBoostMultiplier(
+  state: { boostActiveUntil: number; boostCooldownEndsAt: number },
+  boostLevel = 0,
+): number {
+  return isBoostActive(state) ? getBoostMultiplierForLevel(boostLevel) : 1
 }
 
 /**

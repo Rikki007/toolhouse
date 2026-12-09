@@ -201,6 +201,7 @@ const DEFAULT_ACTING_MANAGER: ActingManagerState = {
     performance: 0,
     duration: 0,
     tokens: 0,
+    boost: 0,
   },
   tokenUpgrades: {
     frequency: 0,

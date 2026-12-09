@@ -326,6 +326,10 @@ function createHero(onOpenStats: () => void): HTMLElement {
   incomeList.appendChild(
     createParamLabel(actingParamImages['tokens'] ?? '', 'Сбор жетонов', getActingTokensPerHourApproxText()),
   )
+  incomeList.appendChild(
+    createParamLabel(actingParamImages['boost'] ?? '', 'Ускорение',
+      getActingBranchEffectText('boost', getActingBranchLevel('boost'))),
+  )
 
   incomeCard.appendChild(incomeList)
   cards.appendChild(incomeCard)
@@ -356,6 +360,7 @@ const ACTING_SKILL_LAYOUT: Record<ActingBranchId, SkillLayout> = {
   performance: { x: 72, y: 150, floatDelay: 0 },
   duration: { x: 288, y: 230, floatDelay: -2.6 },
   tokens: { x: 108, y: 340, floatDelay: -5.2 },
+  boost: { x: 288, y: 340, floatDelay: -7.8 },
 }
 
 const ROOT_POS = { x: 180, y: 44 }
@@ -408,6 +413,12 @@ function createTreeLines(): SVGSVGElement {
     {
       from: ACTING_SKILL_LAYOUT.duration,
       to: ACTING_SKILL_LAYOUT.tokens,
+      fromR: SKILL_R,
+      toR: SKILL_R,
+    },
+    {
+      from: ACTING_SKILL_LAYOUT.duration,
+      to: ACTING_SKILL_LAYOUT.boost,
       fromR: SKILL_R,
       toR: SKILL_R,
     },
@@ -670,7 +681,7 @@ function openActingStatsModal(container: HTMLElement): void {
   })
 }
 
-/** Дерево развития: И.О. и три навыка, соединённые линиями */
+/** Дерево развития: И.О. и четыре навыка, соединённые линиями */
 function createTree(
   onOpenSkill: (branchId: ActingBranchId) => void,
   onOpenProfile: () => void,
