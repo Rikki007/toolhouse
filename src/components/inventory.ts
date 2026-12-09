@@ -180,8 +180,9 @@ function buildStaffUpgrade(staffId: string): InventoryCardUpgrade | undefined {
     staffId,
     onUpgrade: () => {
       if (!upgradeStaff(staffId)) return
-      // Обновляем карточку на месте — скролл не сбрасывается
-      updateUpgradeCardUI(staffId)
+      playSound('buy')
+      // Обновляем карточки на месте — скролл не сбрасывается
+      updateUpgradeCardUI()
     },
   }
 }
@@ -195,8 +196,8 @@ function buildTokenAction(staffId: string): HTMLElement[] | undefined {
   if (!staff) return undefined
 
   const button = createTokenUpgradeButton(staff, () => {
-    // Обновляем карточку на месте — скролл не сбрасывается
-    updateUpgradeCardUI(staffId)
+    // Обновляем карточки на месте — скролл не сбрасывается
+    updateUpgradeCardUI()
   })
   return button ? [button] : undefined
 }

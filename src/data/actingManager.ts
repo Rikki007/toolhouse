@@ -81,22 +81,26 @@ export const ACTING_MAX_BRANCH_LEVELS: Record<ActingBranchId, number> = {
 }
 
 /**
- * Цена первого уровня навыка: столько секунд пассивного дохода он стоит.
- * Цена привязана к доходу, чтобы не устаревать по мере роста экономики.
+ * Фиксированная цена первого уровня навыка (хаускоины).
+ * Не зависит от пассивного дохода: игрок может менять состав смен и доход,
+ * а цена навыков должна оставаться стабильной.
  */
-export const ACTING_SKILL_COST_BASE_SECONDS = 600
+export const ACTING_SKILL_COST_BASE = 60_000
 
-/** Минимальная цена уровня навыка — первые покупки не должны быть бесплатными */
-export const ACTING_SKILL_COST_MIN = 1_000
+/** Во сколько раз дорожает каждый следующий уровень до первого порога */
+export const ACTING_SKILL_COST_MULTIPLIER = 1.5
 
-/** Во сколько раз дорожает каждый следующий уровень навыка */
-export const ACTING_SKILL_COST_MULTIPLIER = 1.3
+/** Номер уровня, до которого (включительно) действует первый шаг роста */
+export const ACTING_SKILL_COST_FIRST_STEP_LEVEL = 25
 
-/** Показатель, после которого рост цены навыка замедляется */
-export const ACTING_SKILL_COST_MAX_EXPONENT = 15
+/** Во сколько раз дорожает каждый следующий уровень между порогами */
+export const ACTING_SKILL_COST_MID_MULTIPLIER = 1.2
 
-/** Множитель роста цены после достижения порога */
-export const ACTING_SKILL_LATE_COST_MULTIPLIER = 1.15
+/** Номер уровня, до которого (включительно) действует второй шаг роста */
+export const ACTING_SKILL_COST_MID_STEP_LEVEL = 50
+
+/** Множитель роста цены после второго порога */
+export const ACTING_SKILL_LATE_COST_MULTIPLIER = 1.1
 
 /** Личные данные И.О. для карточки профиля */
 export const ACTING_MANAGER_PROFILE = {

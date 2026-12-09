@@ -18,7 +18,7 @@ import { formatMoney } from './format.ts'
 import { createCreditIcon } from './creditIcon.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
-import { calculateStaffKpi, calculateTechniqueIncome } from './passiveIncome.ts'
+import { calculateStaffKpi, getTechniqueMultiplier } from './passiveIncome.ts'
 
 /**
  * Создаёт массив слотов заданного количества.
@@ -378,9 +378,9 @@ function createKpiChangeBlock(
 }
 
 /**
- * Насколько изменится доход сотрудника (KPI + доход техники), если надеть технику, %.
- * Техника не входит в KPI, но приносит свой вклад в доход смены,
- * поэтому базой служит полный доход сотрудника с текущей техникой.
+ * Насколько изменится доход сотрудника, если надеть технику, %.
+ * Техника — множитель к KPI, поэтому сравниваем KPI с текущей техникой
+ * и KPI с выбранной.
  * null — сотрудник не найден или его доход нулевой.
  */
 function getTechniqueDeltaPercent(
@@ -390,11 +390,12 @@ function getTechniqueDeltaPercent(
   if (!shiftStaff) return null
 
   const upgrades = getState().staffUpgrades
-  const kpi = calculateStaffKpi(shiftStaff, upgrades)
-  const baseIncome = kpi + calculateTechniqueIncome(shiftStaff.slots.technique)
+  const baseIncome = calculateStaffKpi(shiftStaff, upgrades)
   if (baseIncome <= 0) return null
 
-  const nextIncome = kpi + calculateTechniqueIncome(techniqueId)
+  const currentMultiplier = getTechniqueMultiplier(shiftStaff.slots.technique)
+  const nextMultiplier = getTechniqueMultiplier(techniqueId)
+  const nextIncome = (baseIncome / currentMultiplier) * nextMultiplier
   return ((nextIncome - baseIncome) / baseIncome) * 100
 }
 

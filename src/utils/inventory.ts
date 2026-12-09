@@ -177,7 +177,7 @@ function createUpgradeButton(upgrade: InventoryCardUpgrade): HTMLElement {
   }
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
-    playSound('buy')
+    // Звук играет сам обработчик onUpgrade — только при успешной покупке
     upgrade.onUpgrade()
   })
 
@@ -185,13 +185,10 @@ function createUpgradeButton(upgrade: InventoryCardUpgrade): HTMLElement {
 }
 
 /**
- * Обновляет DOM-элементы карточки инвентаря сотрудника после прокачки.
- * Работает в-place: меняет закладку тира, звёзды и кнопку, не закрывая модалку.
+ * Обновляет DOM-элементы одной карточки сотрудника: закладку тира,
+ * звёзды и кнопку прокачки. Работает в-place, не закрывая модалку.
  */
-export function updateUpgradeCardUI(staffId: string): void {
-  const card = document.querySelector(`.inventory-card[data-item-id="${staffId}"]`) as HTMLElement | null
-  if (!card) return
-
+function refreshStaffCard(card: HTMLElement, staffId: string): void {
   const state = getState()
   const rawStaff = getStaffById(staffId)
   if (!rawStaff) return
@@ -219,31 +216,45 @@ export function updateUpgradeCardUI(staffId: string): void {
 
   // Обновляем кнопку прокачки
   const btn = card.querySelector('.inventory-card-btn-upgrade') as HTMLButtonElement | null
-  if (btn) {
-    const isMax = progress.tier >= MAX_STAFF_TIER && progress.level >= MAX_TIER_LEVEL
-    if (isMax || !next) {
-      btn.textContent = 'Макс. квалификация'
-      btn.disabled = true
-      btn.classList.add('inventory-card-btn-upgrade-max')
-      btn.classList.remove('inventory-card-btn-upgrade-expensive')
-    } else {
-      btn.innerHTML = ''
-      // Текст: при переходе в новую лигу — "Открыть X лигу", иначе — "Прокачать"
-      if (progress.level >= MAX_TIER_LEVEL && next.nextTier !== progress.tier) {
-        const label = getTierNameByNumber(next.nextTier)
-        btn.append(`Открыть ${label} лигу · ${formatMoney(cost)}`, createCreditIcon(10))
-      } else {
-        btn.append(`Прокачать · ${formatMoney(cost)}`, createCreditIcon(10))
-      }
-      btn.classList.remove('inventory-card-btn-upgrade-max')
-      if (!affordable) {
-        btn.disabled = true
-        btn.classList.add('inventory-card-btn-upgrade-expensive')
-      } else {
-        btn.disabled = false
-        btn.classList.remove('inventory-card-btn-upgrade-expensive')
-      }
-    }
+  if (!btn) return
+
+  const isMax = progress.tier >= MAX_STAFF_TIER && progress.level >= MAX_TIER_LEVEL
+  if (isMax || !next) {
+    btn.textContent = 'Макс. квалификация'
+    btn.disabled = true
+    btn.classList.add('inventory-card-btn-upgrade-max')
+    btn.classList.remove('inventory-card-btn-upgrade-expensive')
+    return
+  }
+
+  btn.innerHTML = ''
+  // Текст: при переходе в новую лигу — "Открыть X лигу", иначе — "Прокачать"
+  if (progress.level >= MAX_TIER_LEVEL && next.nextTier !== progress.tier) {
+    const label = getTierNameByNumber(next.nextTier)
+    btn.append(`Открыть ${label} лигу · ${formatMoney(cost)}`, createCreditIcon(10))
+  } else {
+    btn.append(`Прокачать · ${formatMoney(cost)}`, createCreditIcon(10))
+  }
+  btn.classList.remove('inventory-card-btn-upgrade-max')
+  if (!affordable) {
+    btn.disabled = true
+    btn.classList.add('inventory-card-btn-upgrade-expensive')
+  } else {
+    btn.disabled = false
+    btn.classList.remove('inventory-card-btn-upgrade-expensive')
+  }
+}
+
+/**
+ * Обновляет карточки всех сотрудников в открытом инвентаре.
+ * Деньги общие: после прокачки одного сотрудника на другого их может
+ * уже не хватать, поэтому пересчитывать нужно все кнопки сразу.
+ */
+export function updateUpgradeCardUI(): void {
+  const cards = document.querySelectorAll<HTMLElement>('.inventory-card[data-item-id]')
+  for (const card of cards) {
+    const staffId = card.dataset.itemId
+    if (staffId) refreshStaffCard(card, staffId)
   }
 }
 

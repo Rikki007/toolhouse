@@ -57,6 +57,34 @@ function removePurchasedCard(card: HTMLElement, categoryId: ShopCategoryId): voi
   }
 }
 
+/** Длительность анимации покупки, мс — совпадает с @keyframes shop-card-purchase */
+const PURCHASE_ANIMATION_MS = 400
+
+/**
+ * Проигрывает анимацию покупки на карточке: она сжимается и возвращается.
+ * Нужна для тач-устройств, где hover отключён и покупка иначе
+ * подтверждается только звуком.
+ * @param onDone — вызывается один раз после окончания анимации
+ * (или сразу по таймеру, если анимация отключена через prefers-reduced-motion)
+ */
+function playPurchaseAnimation(card: HTMLElement, onDone?: () => void): void {
+  // Перезапуск анимации при повторных покупках той же карточки
+  card.classList.remove('shop-card-purchased')
+  void card.offsetWidth
+  card.classList.add('shop-card-purchased')
+
+  let finished = false
+  const finish = (): void => {
+    if (finished) return
+    finished = true
+    card.classList.remove('shop-card-purchased')
+    onDone?.()
+  }
+
+  card.addEventListener('animationend', finish, { once: true })
+  window.setTimeout(finish, PURCHASE_ANIMATION_MS)
+}
+
 /**
  * Создаёт карточку товара магазина.
  */
@@ -202,10 +230,14 @@ function createCard(item: Equipment | Staff | Rigging, categoryId: ShopCategoryI
     // Техника и снаряжение покупаются многократно и остаются в каталоге,
     // поэтому сетку не перерисовываем: пересоздание оверлея сбрасывало
     // прокрутку магазина в начало.
-    // Персонал после покупки из каталога исчезает — убираем только его карточку.
-    if (categoryId === 'pickers' || categoryId === 'reachTruckDrivers') {
-      removePurchasedCard(card, categoryId)
-    }
+    // Персонал после покупки из каталога исчезает — убираем только его карточку,
+    // но после анимации, чтобы покупка была видна и на тач-устройствах.
+    const isStaff = categoryId === 'pickers' || categoryId === 'reachTruckDrivers'
+    if (isStaff) buyBtn.disabled = true
+
+    playPurchaseAnimation(card, () => {
+      if (isStaff) removePurchasedCard(card, categoryId)
+    })
   })
   card.appendChild(buyBtn)
   

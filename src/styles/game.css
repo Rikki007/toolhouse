@@ -1474,7 +1474,9 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: filter 0.2s ease, border-color 0.2s ease;
+  transition:
+    filter 0.2s ease,
+    border-color 0.2s ease;
 }
 
 @media (hover: hover) {
@@ -1870,6 +1872,35 @@
   }
 }
 
+/* Анимация покупки: карточка сжимается, затем пружинисто возвращается.
+   Нужна для тач-устройств, где hover недоступен и покупка иначе
+   подтверждается только звуком. */
+@keyframes shop-card-purchase {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.94);
+  }
+  65% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.shop-card-purchased {
+  animation: shop-card-purchase 0.36s ease-out;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-card-purchased {
+    animation: none;
+  }
+}
+
 .shop-card-image {
   width: 80%;
   height: 80%;
@@ -1990,12 +2021,11 @@
   justify-content: center;
   padding: 24px 32px 32px;
   box-sizing: border-box;
-  background:
-    radial-gradient(
-      circle at 50% 30%,
-      rgba(30, 20, 55, 0.72),
-      rgba(6, 4, 12, 0.94) 70%
-    );
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(30, 20, 55, 0.72),
+    rgba(6, 4, 12, 0.94) 70%
+  );
   z-index: 200;
   animation: fadeIn 0.3s ease;
 }
@@ -2107,11 +2137,13 @@
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: filter 0.2s ease, transform 0.12s ease;
+  transition:
+    filter 0.2s ease,
+    transform 0.12s ease;
 }
 
 .intro-next-btn::after {
-  content: '›';
+  content: "›";
   margin-left: 8px;
   font-size: 18px;
   line-height: 1;
@@ -2132,7 +2164,10 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.12s ease;
 }
 
 .intro-later-btn[hidden] {
@@ -2162,7 +2197,9 @@
   height: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.18);
-  transition: background 0.2s ease, width 0.2s ease;
+  transition:
+    background 0.2s ease,
+    width 0.2s ease;
 }
 
 .intro-dot-active {
@@ -2274,4 +2311,3 @@
   opacity: 0.6;
   cursor: default;
 }
-

@@ -46,11 +46,37 @@ export type LootBoxReward = MoneyReward | StaffReward | RiggingReward | TokenRew
 export interface LootBoxDropConfig {
   reward: LootBoxReward
   weight: number // чем больше число, тем выше шанс выпадения
+  /**
+   * Минимальный уровень игрока, с которого награда попадает в пул.
+   * Если не задан — считается по весу: редкие вещи (вес ниже порога)
+   * открываются позже, обычные доступны с первого уровня.
+   */
+  minLevel?: number
+}
+
+/** Вес, ниже которого награда считается редкой и открывается не сразу */
+export const LOOTBOX_RARE_WEIGHT_THRESHOLD = 5
+
+/** Уровень игрока, с которого доступны редкие награды (вес ниже порога) */
+export const LOOTBOX_RARE_DROP_MIN_LEVEL = 8
+
+/** Уровень игрока, с которого доступны легендарные сотрудники */
+export const LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL = 10
+
+/**
+ * Минимальный уровень игрока для конкретной награды.
+ * Явный minLevel важнее правила по весу.
+ */
+export function getDropMinLevel(drop: LootBoxDropConfig): number {
+  if (drop.minLevel !== undefined) return drop.minLevel
+  return drop.weight < LOOTBOX_RARE_WEIGHT_THRESHOLD ? LOOTBOX_RARE_DROP_MIN_LEVEL : 1
 }
 
 /**
  * Единая таблица всех наград с весами.
- * Используется и лутбоксами, и наградами за уровень (см. LEVEL_DROPS ниже).
+ * Используется и лутбоксами, и наградами за уровень.
+ * Награды с minLevel (и редкие с весом ниже порога) выпадают только
+ * с соответствующего уровня игрока — см. getDropMinLevel.
  */
 export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   // --- Персонал сборщики: обычные ---
@@ -60,31 +86,31 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'staff', id: 'picker_30' }, weight: 5 },
 
   // --- Персонал сборщики: легендарные (500000, 10★) ---
-  { reward: { type: 'staff', id: 'picker_23' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_24' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_25' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_26' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_27' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_31' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_32' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_33' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_34' }, weight: 3 },
-  { reward: { type: 'staff', id: 'picker_35' }, weight: 3 },
+  { reward: { type: 'staff', id: 'picker_23' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_24' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_25' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_26' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_27' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_31' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_32' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_33' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_34' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_35' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
 
   // --- Персонал водители: легендарные (500000, 10★) ---
-  { reward: { type: 'staff', id: 'reachtruck_18' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_19' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_20' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_21' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_22' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_23' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_24' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_25' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_26' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_27' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_28' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_29' }, weight: 3 },
-  { reward: { type: 'staff', id: 'reachtruck_30' }, weight: 3 },
+  { reward: { type: 'staff', id: 'reachtruck_18' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_19' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_20' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_21' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_22' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_23' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_24' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_25' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_26' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_27' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_28' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_29' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_30' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
 
   // --- Снаряжение: веса по редкости (слабое падает чаще, сильное — реже) ---
   // Каски: factor 1.25–1.3 обычные, 1.5 — золотая
@@ -218,15 +244,19 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
 ]
 
 /** Выбрать награду из таблицы по весам */
-function pickWeightedDrop(drops: LootBoxDropConfig[]): LootBoxReward {
+function pickWeightedDrop(drops: LootBoxDropConfig[], playerLevel: number): LootBoxReward {
+  // В пул попадают только награды, доступные на текущем уровне игрока
+  const available = drops.filter((drop) => getDropMinLevel(drop) <= playerLevel)
+  const pool = available.length > 0 ? available : drops.filter((drop) => getDropMinLevel(drop) <= 1)
+
   // Считаем общий вес
-  const totalWeight = drops.reduce((sum, drop) => sum + drop.weight, 0)
+  const totalWeight = pool.reduce((sum, drop) => sum + drop.weight, 0)
 
   // Выбираем случайное число
   let random = Math.random() * totalWeight
 
   // Проходим по списку и находим, в какой диапазон попало число
-  for (const drop of drops) {
+  for (const drop of pool) {
     random -= drop.weight
     if (random <= 0) {
       return drop.reward
@@ -234,15 +264,19 @@ function pickWeightedDrop(drops: LootBoxDropConfig[]): LootBoxReward {
   }
 
   // На всякий случай возвращаем последнюю награду
-  return drops[drops.length - 1].reward
+  return pool[pool.length - 1].reward
 }
 
-/** Получить случайную награду лутбокса на основе весов */
-export function getRandomLootBoxReward(): LootBoxReward {
-  return pickWeightedDrop(LOOTBOX_DROPS)
+/**
+ * Получить случайную награду лутбокса на основе весов.
+ * @param playerLevel — уровень игрока: легендарные сотрудники и редкие вещи
+ * открываются только с определённого уровня.
+ */
+export function getRandomLootBoxReward(playerLevel: number): LootBoxReward {
+  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel)
 }
 
-/** Получить случайную награду за уровень */
-export function getRandomLevelReward(): LootBoxReward {
-  return pickWeightedDrop(LOOTBOX_DROPS)
+/** Получить случайную награду за уровень (учитывает уровень игрока) */
+export function getRandomLevelReward(playerLevel: number): LootBoxReward {
+  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel)
 }

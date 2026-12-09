@@ -16,10 +16,10 @@ const BASE_PASSIVE_INCOME = 1
 const FULLY_STAFFED_MULTIPLIER = 1.5
 
 /**
- * Во сколько раз скорость техники больше её вклада в доход.
- * В данных speed — шкала 0–10 для звёздочек в UI, в пассивный доход идёт как speed × 10.
+ * Шаг множителя техники за одну единицу speed.
+ * В данных speed — шкала 0–10, поэтому техника даёт ×1.075…×1.75 к KPI сотрудника.
  */
-const EQUIPMENT_INCOME_MULTIPLIER = 10
+const EQUIPMENT_SPEED_STEP = 0.075
 
 /**
  * Смена укомплектована, если заняты все доступные на текущем уровне слоты.
@@ -86,7 +86,8 @@ export function roundToCents(value: number): number {
 }
 
 /**
- * KPI сотрудника в смене: собственная скорость (с учётом прокачки) × факторы надетого снаряжения.
+ * KPI сотрудника в смене: собственная скорость (с учётом прокачки)
+ * × факторы надетого снаряжения × множитель закреплённой техники.
  * Снаряжение без слота (null) на KPI не влияет.
  * Легендарный сотрудник в полном персонажном комплекте получает бонус ×1.1.
  */
@@ -102,24 +103,25 @@ export function calculateStaffKpi(staff: ShiftStaff, upgrades?: StaffUpgrades): 
 
   if (isFullLegendarySetWorn(staff)) kpi *= LEGENDARY_FULL_SET_BONUS
 
-  return kpi
+  return kpi * getTechniqueMultiplier(staff.slots.technique)
 }
 
 /**
- * Доход от техники, закреплённой за сотрудником: speed × EQUIPMENT_INCOME_MULTIPLIER.
- * Пустой слот или неизвестный ID не вкладывают ничего.
+ * Множитель дохода от техники, закреплённой за сотрудником: 1 + speed × 0.075.
+ * speed 2 → ×1.15, speed 10 → ×1.75. Пустой слот или неизвестный ID дают ×1.
  *
  * Само поле speed в данных — это шкала 0–10 для отрисовки звёздочек
- * и прогресс-баров в UI, поэтому в расчёт оно идёт с множителем.
+ * и прогресс-баров в UI, поэтому множитель считается прямо из неё.
  */
-export function calculateTechniqueIncome(techniqueId: string | null): number {
-  if (!techniqueId) return 0
-  return (getEquipmentById(techniqueId)?.speed ?? 0) * EQUIPMENT_INCOME_MULTIPLIER
+export function getTechniqueMultiplier(techniqueId: string | null): number {
+  if (!techniqueId) return 1
+  const speed = getEquipmentById(techniqueId)?.speed ?? 0
+  return 1 + speed * EQUIPMENT_SPEED_STEP
 }
 
 /**
  * Доход в секунду одной смены.
- * Сумма KPI сотрудников (скорость × снаряжение) и дохода закреплённой техники.
+ * Сумма KPI сотрудников (скорость × снаряжение × техника).
  * Полностью укомплектованная смена получает бонус, затем применяется множитель мастера.
  */
 export function calculateSingleShiftIncome(
@@ -133,7 +135,7 @@ export function calculateSingleShiftIncome(
   let shiftIncome = 0
 
   for (const staff of [...shift.personnel.reachTruckDrivers, ...shift.personnel.pickers]) {
-    shiftIncome += calculateStaffKpi(staff, upgrades) + calculateTechniqueIncome(staff.slots.technique)
+    shiftIncome += calculateStaffKpi(staff, upgrades)
   }
 
   // Бонус за полную укомплектованность смены
@@ -180,8 +182,7 @@ export function calculateShiftIncomes(
 
 /**
  * Суммарный доход в секунду от персонала всех активных смен.
- * Считается как сумма KPI сотрудников (скорость × снаряжение)
- * и дохода закреплённой за ними техники (speed × 10).
+ * Считается как сумма KPI сотрудников (скорость × снаряжение × техника).
  * Если смена полностью укомплектована (все водители и сборщики),
  * доход от этой смены умножается на FULLY_STAFFED_MULTIPLIER.
  * Доход каждой смены дополнительно умножается на множитель её мастера.
@@ -256,7 +257,7 @@ function calculateSkillsMultiplier(
 /**
  * Рассчитывает текущий пассивный доход через мультипликативный метод.
  * Каждый открытый уровень навыка умножает доход на свой factor.
- * Персонал активных смен прибавляет свой KPI и доход закреплённой техники (скорость × 10).
+ * Персонал активных смен прибавляет свой KPI (скорость × снаряжение × техника).
  * Открытые смены умножают весь итог (вторая — ×1.2, третья — ×1.5).
  */
 export function calculatePassiveIncome(sources: IncomeSources): number {

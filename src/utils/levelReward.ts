@@ -1,5 +1,6 @@
 import type { LootBoxReward, StaffReward, RiggingReward, TokenReward } from '../data/lootBoxRewards.ts'
 import { getRandomLevelReward } from '../data/lootBoxRewards.ts'
+import { levelFromXp } from '../data/playerLevels.ts'
 import { getState, updateState } from '../state/state.ts'
 import { getAllStaffIds, addLootboxReward } from '../state/inventoryStore.ts'
 import { getStaffById } from '../utils/itemLookup.ts'
@@ -20,7 +21,7 @@ export interface LevelRewardResult {
  * заменяет награду на его стоимость в деньгах.
  */
 export function pickLevelReward(): LevelRewardResult {
-  const reward = getRandomLevelReward()
+  const reward = getRandomLevelReward(levelFromXp(getState().xpMoney))
 
   if (reward.type === 'staff') {
     const allStaffIds = getAllStaffIds()

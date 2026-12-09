@@ -2,9 +2,10 @@ import { getState, updateState } from '../state/state.ts'
 import { actingLevelFromXp, actingNextLevelProgress } from '../data/actingLevels.ts'
 import {
   ACTING_MAX_BRANCH_LEVELS,
-  ACTING_SKILL_COST_BASE_SECONDS,
-  ACTING_SKILL_COST_MAX_EXPONENT,
-  ACTING_SKILL_COST_MIN,
+  ACTING_SKILL_COST_BASE,
+  ACTING_SKILL_COST_FIRST_STEP_LEVEL,
+  ACTING_SKILL_COST_MID_MULTIPLIER,
+  ACTING_SKILL_COST_MID_STEP_LEVEL,
   ACTING_SKILL_COST_MULTIPLIER,
   ACTING_SKILL_LATE_COST_MULTIPLIER,
   ACTING_TOKEN_MAX_LEVELS,
@@ -114,22 +115,24 @@ export function grantActingXpPercent(percent: number): number {
 
 /**
  * Стоимость следующего уровня любого навыка (хаускоины).
- * База привязана к пассивному доходу, чтобы цена не устаревала по мере роста экономики.
- * Растёт с каждым купленным уровнем; после порога рост замедляется,
- * иначе последние уровни становились бы недостижимыми.
+ * База фиксированная и не зависит от пассивного дохода: игрок влияет на доход
+ * через состав смен, поэтому привязка к нему позволяла бы сбивать цену.
+ * Рост ступенчатый: ×1.5 до 25-го уровня, ×1.2 до 50-го, дальше ×1.1.
  */
 export function getActingUpgradeCost(): number {
   const spent = getActingSpentPoints()
-  const base = Math.max(
-    ACTING_SKILL_COST_MIN,
-    getState().passiveIncomePerSecond * ACTING_SKILL_COST_BASE_SECONDS,
+
+  const firstExponent = Math.min(spent, ACTING_SKILL_COST_FIRST_STEP_LEVEL - 1)
+  const midExponent = Math.min(
+    Math.max(0, spent - (ACTING_SKILL_COST_FIRST_STEP_LEVEL - 1)),
+    ACTING_SKILL_COST_MID_STEP_LEVEL - ACTING_SKILL_COST_FIRST_STEP_LEVEL,
   )
-  const exponent = Math.min(spent, ACTING_SKILL_COST_MAX_EXPONENT)
-  const lateExponent = Math.max(0, spent - ACTING_SKILL_COST_MAX_EXPONENT)
+  const lateExponent = Math.max(0, spent - (ACTING_SKILL_COST_MID_STEP_LEVEL - 1))
 
   return Math.round(
-    base *
-      Math.pow(ACTING_SKILL_COST_MULTIPLIER, exponent) *
+    ACTING_SKILL_COST_BASE *
+      Math.pow(ACTING_SKILL_COST_MULTIPLIER, firstExponent) *
+      Math.pow(ACTING_SKILL_COST_MID_MULTIPLIER, midExponent) *
       Math.pow(ACTING_SKILL_LATE_COST_MULTIPLIER, lateExponent),
   )
 }
