@@ -277,6 +277,37 @@ export function calculatePassiveIncome(sources: IncomeSources): number {
 }
 
 /**
+ * Пассивный доход, каким он станет, если изучить уровень навыка.
+ * Нужен для предпросмотра в модалке навыка: «текущая доходность → будущая».
+ * @param path — выбранный вариант ветки (для ветвящихся уровней)
+ */
+export function calculatePassiveIncomePreview(
+  sources: IncomeSources,
+  skillId: SkillId,
+  level: number,
+  path?: SkillPath,
+): number {
+  const skills = { ...sources.skills, [skillId]: level }
+  const branchChoices = path
+    ? { ...sources.branchChoices, [`${skillId}-${level}` as BranchChoiceKey]: path }
+    : sources.branchChoices
+
+  const skillsMultiplier = calculateSkillsMultiplier(skills, branchChoices)
+  const playerLevel = levelFromXp(sources.xpMoney)
+  const staffIncome = calculateShiftStaffIncome(
+    sources.shifts,
+    sources.staffUpgrades,
+    sources.masterUpgrades,
+    playerLevel,
+  )
+  const shiftsMultiplier = calculateShiftsMultiplier(sources.shifts)
+
+  return roundToCents(
+    (BASE_PASSIVE_INCOME * skillsMultiplier + staffIncome) * shiftsMultiplier,
+  )
+}
+
+/**
  * Форматирует пассивный доход для отображения.
  * Показывает целую часть и до 2 знаков после запятой; большие значения — с суффиксом (1.5M).
  */

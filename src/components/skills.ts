@@ -9,6 +9,11 @@ import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import { playSound } from '../state/audioManager.ts'
 import { openEndingModal } from './skillAnalysis.ts'
 import { formatMoney } from '../utils/format.ts'
+import {
+  calculatePassiveIncomePreview,
+  formatPassiveIncome,
+  getIncomeSources,
+} from '../utils/passiveIncome.ts'
 import coinImage from '../assets/coin/1.png'
 
 // Инициализируем маппинг картинок
@@ -123,6 +128,51 @@ function createSkillStat(label: string, value: string, coinSrc?: string): HTMLEl
 }
 
 /**
+ * Блок доходности склада: текущая доходность → доходность после изучения навыка.
+ * Для уже изученного уровня «будущего» нет — тогда показываем только текущую доходность.
+ */
+function createIncomePreview(current: number, future: number | null): HTMLElement {
+  const block = document.createElement('div')
+  block.className = 'skill-modal-income'
+
+  const title = document.createElement('div')
+  title.className = 'skill-modal-income-title'
+  title.textContent = future === null ? 'Доходность склада' : 'Увеличение доходности'
+  block.appendChild(title)
+
+  const addRow = (label: string, value: number, isFuture: boolean): void => {
+    const row = document.createElement('div')
+    row.className = 'skill-modal-income-row'
+
+    const labelEl = document.createElement('span')
+    labelEl.className = 'skill-modal-income-label'
+    labelEl.textContent = label
+    row.appendChild(labelEl)
+
+    const valueEl = document.createElement('span')
+    valueEl.className = 'skill-modal-income-value'
+    if (isFuture) valueEl.classList.add('skill-modal-income-value-up')
+    valueEl.textContent = `${formatPassiveIncome(value)}/сек`
+    row.appendChild(valueEl)
+
+    block.appendChild(row)
+  }
+
+  addRow('Текущая доходность', current, false)
+
+  if (future === null) return block
+
+  const arrow = document.createElement('div')
+  arrow.className = 'skill-modal-income-arrow'
+  arrow.textContent = '↓'
+  block.appendChild(arrow)
+
+  addRow('Будущая доходность', future, true)
+
+  return block
+}
+
+/**
  * Создаёт кнопку покупки навыка с реактивным disabled.
  * Кнопка неактивна, пока денег не хватает; включается автоматически,
  * как только баланс позволяет (учитывает пассивный доход).
@@ -207,18 +257,19 @@ function showLevelModal(skillId: Skill['id'], level: SkillPlainLevel): void {
   desc.textContent = level.unlocksDescription
   body.appendChild(desc)
 
-  // Статы
-  const stats = document.createElement('div')
-  stats.className = 'skill-modal-stats'
-
-  const factorStat = document.createElement('div')
-  factorStat.innerHTML = `<span class="skill-modal-label">Factor:</span><span class="skill-modal-value">×${level.factor.toFixed(2)}</span>`
-  stats.appendChild(factorStat)
+  // Доходность склада: текущая и после изучения уровня
+  const currentIncome = getState().passiveIncomePerSecond
+  const previewIncome = isMaxed
+    ? null
+    : calculatePassiveIncomePreview(getIncomeSources(getState()), skillId, level.level)
+  body.appendChild(createIncomePreview(currentIncome, previewIncome))
 
   if (!isMaxed) {
+    const stats = document.createElement('div')
+    stats.className = 'skill-modal-stats'
     stats.appendChild(createSkillStat('Стоимость', formatMoney(level.cost), coinImage))
+    body.appendChild(stats)
   }
-  body.appendChild(stats)
 
   // Кнопка покупки
   if (isAvailable) {
@@ -308,18 +359,24 @@ function showBranchOptionModal(
   desc.textContent = option.unlocksDescription
   body.appendChild(desc)
 
-  // Статы
-  const stats = document.createElement('div')
-  stats.className = 'skill-modal-stats'
-
-  const factorStat = document.createElement('div')
-  factorStat.innerHTML = `<span class="skill-modal-label">Factor:</span><span class="skill-modal-value">×${option.factor.toFixed(2)}</span>`
-  stats.appendChild(factorStat)
+  // Доходность склада: текущая и после изучения варианта ветки
+  const currentIncome = getState().passiveIncomePerSecond
+  const previewIncome = isMaxed
+    ? null
+    : calculatePassiveIncomePreview(
+        getIncomeSources(getState()),
+        skillId,
+        level.level,
+        option.path,
+      )
+  body.appendChild(createIncomePreview(currentIncome, previewIncome))
 
   if (!isMaxed) {
+    const stats = document.createElement('div')
+    stats.className = 'skill-modal-stats'
     stats.appendChild(createSkillStat('Стоимость', formatMoney(option.cost), coinImage))
+    body.appendChild(stats)
   }
-  body.appendChild(stats)
 
   // Кнопка покупки
   if (isAvailable) {
@@ -776,6 +833,34 @@ function renderGateNotice(): {
 }
 
 /**
+ * Блок текущей доходности склада: пассивный доход в секунду.
+ * Обновляется инлайново по подписке на стейт.
+ */
+function renderWarehouseIncomeBar(): {
+  el: HTMLElement
+  update: (state: AppState) => void
+} {
+  const el = document.createElement('div')
+  el.className = 'skills-income-bar'
+
+  const label = document.createElement('span')
+  label.className = 'skills-income-bar-label'
+  label.textContent = 'Доходность склада'
+  el.appendChild(label)
+
+  const value = document.createElement('span')
+  value.className = 'skills-income-bar-value'
+  el.appendChild(value)
+
+  const update = (state: AppState): void => {
+    value.textContent = `${formatPassiveIncome(state.passiveIncomePerSecond)}/сек`
+  }
+
+  update(getState())
+  return { el, update }
+}
+
+/**
  * Рендерит модалку с отделами и прогрессом игрока.
  * Возвращает HTMLElement с cleanup-функцией для отписки от изменений стейта.
  */
@@ -786,6 +871,10 @@ export function renderSkillsModal(): HTMLElement & { cleanup: () => void } {
   // Блок прогрессии игрока — обновляется инлайново, без замены DOM
   const levelBar = renderPlayerLevelBar()
   wrapper.appendChild(levelBar.el)
+
+  // Текущая доходность склада
+  const incomeBar = renderWarehouseIncomeBar()
+  wrapper.appendChild(incomeBar.el)
 
   // Подсказка о незакрытой развилке — видна только когда гейт активен
   const gateNotice = renderGateNotice()
@@ -834,6 +923,7 @@ export function renderSkillsModal(): HTMLElement & { cleanup: () => void } {
 
   const unsubscribe = subscribe((state: AppState) => {
     levelBar.update(state)
+    incomeBar.update(state)
     gateNotice.update(state)
     endingBtn.style.display = isEndingAvailable(state) ? '' : 'none'
 

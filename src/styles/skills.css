@@ -52,8 +52,35 @@
   transition: width 0.4s ease;
 }
 
-/* ===== Department Cards ===== */
+/* ===== Текущая доходность склада ===== */
 
+.skills-income-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+
+.skills-income-bar-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.skills-income-bar-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+/* ===== Department Cards ===== */
 .department-card {
   display: flex;
   flex-direction: column;
@@ -556,6 +583,54 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Доходность склада до и после изучения навыка */
+.skill-modal-income {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.skill-modal-income-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.skill-modal-income-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.skill-modal-income-label {
+  color: var(--text);
+}
+
+.skill-modal-income-value {
+  font-weight: 700;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.skill-modal-income-value-up {
+  color: #22c55e;
+}
+
+.skill-modal-income-arrow {
+  align-self: center;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--accent);
 }
 
 .skill-modal-stats > div {

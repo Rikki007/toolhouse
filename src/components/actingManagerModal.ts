@@ -345,9 +345,10 @@ function createHero(onOpenStats: () => void): HTMLElement {
  * Все значения в px в системе координат viewBox графа (TREE_W × TREE_H).
  */
 const TREE_W = 360
-const TREE_H = 400
-const ROOT_R = 44
-const SKILL_R = 38
+const TREE_H = 240
+/** Радиусы узлов: аватар И.О. 60 px, иконка навыка 45 px */
+const ROOT_R = 30
+const SKILL_R = 22.5
 const LINE_GAP = 8
 
 type SkillLayout = {
@@ -356,17 +357,74 @@ type SkillLayout = {
   floatDelay: number
 }
 
+/**
+ * Раскладка «хаб и спицы»: И.О. в центре сверху, четыре навыка вокруг неё.
+ * Верхняя пара — по бокам от И.О., нижняя — диагонально вниз.
+ */
 const ACTING_SKILL_LAYOUT: Record<ActingBranchId, SkillLayout> = {
-  performance: { x: 72, y: 150, floatDelay: 0 },
-  duration: { x: 288, y: 230, floatDelay: -2.6 },
-  tokens: { x: 108, y: 340, floatDelay: -5.2 },
-  boost: { x: 288, y: 340, floatDelay: -7.8 },
+  performance: { x: 58, y: 92, floatDelay: 0 },
+  duration: { x: 302, y: 92, floatDelay: -2.4 },
+  tokens: { x: 98, y: 198, floatDelay: -4.8 },
+  boost: { x: 262, y: 198, floatDelay: -7.2 },
 }
 
-const ROOT_POS = { x: 180, y: 44 }
+const ROOT_POS = { x: 180, y: 62 }
 
 /** Доля, на которую линия укорачивается с каждой стороны (суммарно −15%) */
 const LINE_SHORTEN = 0.075
+
+/** Минимальная длина спицы относительно её текущей (максимальной) длины */
+const SPOKE_MIN_SCALE = 0.75
+
+/**
+ * Ритм покачивания длины спиц: период в секундах и фаза в радианах.
+ * Разные периоды дают «разнобой» — спицы дышат не синхронно.
+ */
+const SPOKE_RHYTHM: Record<ActingBranchId, { period: number; phase: number }> = {
+  performance: { period: 3.4, phase: 0 },
+  duration: { period: 2.6, phase: 1.9 },
+  tokens: { period: 4.1, phase: 3.3 },
+  boost: { period: 2.9, phase: 4.7 },
+}
+
+/** Спица: базовый отрезок (максимальная длина) и параметры её покачивания */
+type Spoke = {
+  line: SVGLineElement
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  period: number
+  phase: number
+}
+
+/**
+ * Плавно меняет длину спиц от 100% до SPOKE_MIN_SCALE.
+ * Конец спицы уходит от узла навыка, начало остаётся у И.О.
+ * Цикл останавливается сам, когда граф убран из DOM (перерисовка дерева).
+ */
+function animateSpokes(svg: SVGSVGElement, spokes: Spoke[]): void {
+  // Уважаем системную настройку «меньше движения»: оставляем спицы максимальной длины
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
+  const start = performance.now()
+
+  const tick = (now: number): void => {
+    if (!svg.isConnected) return
+
+    const elapsed = (now - start) / 1000
+    for (const spoke of spokes) {
+      const wave = 0.5 + 0.5 * Math.sin((elapsed / spoke.period) * Math.PI * 2 + spoke.phase)
+      const scale = SPOKE_MIN_SCALE + (1 - SPOKE_MIN_SCALE) * wave
+      spoke.line.setAttribute('x2', String(spoke.x1 + (spoke.x2 - spoke.x1) * scale))
+      spoke.line.setAttribute('y2', String(spoke.y1 + (spoke.y2 - spoke.y1) * scale))
+    }
+
+    requestAnimationFrame(tick)
+  }
+
+  requestAnimationFrame(tick)
+}
 
 /** Одиночный отрезок, укороченный с двух сторон на радиус + зазор + долю длины */
 function makeConnector(
@@ -402,30 +460,10 @@ function createTreeLines(): SVGSVGElement {
   svg.setAttribute('class', 'acting-tree-lines')
   svg.setAttribute('aria-hidden', 'true')
 
-  const edges: Array<{ from: { x: number; y: number }; to: { x: number; y: number }; fromR: number; toR: number }> = [
-    { from: ROOT_POS, to: ACTING_SKILL_LAYOUT.performance, fromR: ROOT_R, toR: SKILL_R },
-    {
-      from: ACTING_SKILL_LAYOUT.performance,
-      to: ACTING_SKILL_LAYOUT.duration,
-      fromR: SKILL_R,
-      toR: SKILL_R,
-    },
-    {
-      from: ACTING_SKILL_LAYOUT.duration,
-      to: ACTING_SKILL_LAYOUT.tokens,
-      fromR: SKILL_R,
-      toR: SKILL_R,
-    },
-    {
-      from: ACTING_SKILL_LAYOUT.duration,
-      to: ACTING_SKILL_LAYOUT.boost,
-      fromR: SKILL_R,
-      toR: SKILL_R,
-    },
-  ]
+  const spokes: Spoke[] = []
 
-  for (const edge of edges) {
-    const seg = makeConnector(edge.from, edge.to, edge.fromR, edge.toR)
+  for (const branch of ACTING_BRANCHES) {
+    const seg = makeConnector(ROOT_POS, ACTING_SKILL_LAYOUT[branch.id], ROOT_R, SKILL_R)
     const line = document.createElementNS(ns, 'line')
     line.setAttribute('x1', String(seg.x1))
     line.setAttribute('y1', String(seg.y1))
@@ -433,8 +471,12 @@ function createTreeLines(): SVGSVGElement {
     line.setAttribute('y2', String(seg.y2))
     line.setAttribute('class', 'acting-tree-line')
     svg.appendChild(line)
+
+    const rhythm = SPOKE_RHYTHM[branch.id]
+    spokes.push({ line, x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2, period: rhythm.period, phase: rhythm.phase })
   }
 
+  animateSpokes(svg, spokes)
   return svg
 }
 

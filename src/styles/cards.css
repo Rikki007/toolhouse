@@ -1379,26 +1379,38 @@
   text-align: center;
 }
 
-.staff-detail-position {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
-  text-align: center;
-}
-
 .staff-detail-speed {
   font-size: 14px;
   color: var(--accent);
   font-weight: 500;
 }
 
-.staff-detail-equipment-title {
-  font-size: 13px;
+/* Доходность сотрудника */
+.staff-detail-income {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  /* border: 1px solid rgba(99, 102, 241, 0.3);
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.1); */
+}
+
+.staff-detail-income-label {
+  font-size: 12px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.5);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-top: 8px;
-  width: 100%;
+}
+
+.staff-detail-income-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #a5b4fc;
 }
 
 .staff-detail-equipment-grid {

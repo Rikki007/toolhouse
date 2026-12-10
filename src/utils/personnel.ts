@@ -18,7 +18,7 @@ import { formatMoney } from './format.ts'
 import { createCreditIcon } from './creditIcon.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
-import { calculateStaffKpi, getTechniqueMultiplier } from './passiveIncome.ts'
+import { calculateStaffKpi, formatPassiveIncome, getTechniqueMultiplier } from './passiveIncome.ts'
 
 /**
  * Создаёт массив слотов заданного количества.
@@ -50,6 +50,30 @@ export function getAssemblerSlots(shiftId: number): PersonnelSlot[] {
   const state = getState()
   const playerLevel = levelFromXp(state.xpMoney)
   return createSlotsArray(getMaxSlotsForShift(playerLevel, 'picker', shiftId), 'picker')
+}
+
+/**
+ * Карточка доходности сотрудника: сколько монет он приносит смене в секунду.
+ * Значение — KPI сотрудника (скорость × снаряжение × техника), тот же показатель,
+ * который сравнивается при выборе снаряжения.
+ */
+function createStaffIncomeBlock(shiftStaff: ShiftStaff): HTMLElement {
+  const income = calculateStaffKpi(shiftStaff, getState().staffUpgrades)
+
+  const block = document.createElement('div')
+  block.className = 'staff-detail-income'
+
+  const label = document.createElement('span')
+  label.className = 'staff-detail-income-label'
+  label.textContent = 'Доход'
+  block.appendChild(label)
+
+  const value = document.createElement('span')
+  value.className = 'staff-detail-income-value'
+  value.textContent = `${formatPassiveIncome(income)}/сек`
+  block.appendChild(value)
+
+  return block
 }
 
 /**
@@ -122,12 +146,6 @@ function renderStaffDetailModal(
   nameEl.textContent = staffInfo.name
   body.appendChild(nameEl)
 
-  // Должность
-  const positionEl = document.createElement('div')
-  positionEl.className = 'staff-detail-position'
-  positionEl.textContent = staffInfo.position
-  body.appendChild(positionEl)
-
   // Скорость (звёзды = уровень внутри тира)
   const speedEl = document.createElement('div')
   speedEl.className = 'staff-detail-speed'
@@ -150,11 +168,8 @@ function renderStaffDetailModal(
   })
   if (tokenBtn) body.appendChild(tokenBtn)
 
-  // Секция снаряжения
-  const equipmentTitle = document.createElement('div')
-  equipmentTitle.className = 'staff-detail-equipment-title'
-  equipmentTitle.textContent = 'Снаряжение'
-  body.appendChild(equipmentTitle)
+  // Доходность сотрудника — сразу под кнопками прокачки
+  body.appendChild(createStaffIncomeBlock(shiftStaff))
 
   // Три слота снаряжения в ряд
   const equipmentGrid = document.createElement('div')
@@ -213,11 +228,6 @@ function renderStaffDetailModal(
   body.appendChild(equipmentGrid)
 
   // ===== СЕКЦИЯ ТЕХНИКИ =====
-  const techniqueTitle = document.createElement('div')
-  techniqueTitle.className = 'staff-detail-equipment-title'
-  techniqueTitle.textContent = 'Техника'
-  body.appendChild(techniqueTitle)
-
   const techniqueSlot = document.createElement('div')
   techniqueSlot.className = 'staff-detail-equipment-slot staff-detail-equipment-slot-technique'
 
