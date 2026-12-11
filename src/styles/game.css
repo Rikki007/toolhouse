@@ -1858,24 +1858,14 @@
 }
 
 /* Shop items grid */
-/*
- * Не больше двух карточек в ряд: персонал, техника и снаряжение.
- * auto-fill с minmax(200px) на широкой колонке выстраивал три-четыре карточки,
- * из-за чего сетка «ехала». На узких экранах — одна карточка.
- */
+/* Одна карточка в ряд: персонал, техника и снаряжение */
 .shop-items-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 20px;
   overflow-y: auto;
   flex: 1;
-}
-
-@media (max-width: 460px) {
-  .shop-items-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Shop card */
