@@ -5,7 +5,7 @@ export interface MenuItem {
 
 export const menuItems: MenuItem[] = [
   { id: 'play', label: 'На склад' },
-  { id: 'tutorial', label: 'Гайд' },
+  { id: 'tutorial', label: 'Помощь' },
   { id: 'settings', label: 'Настройки' },
   { id: 'about', label: 'О проекте' },
   { id: 'share', label: 'Поделиться' },

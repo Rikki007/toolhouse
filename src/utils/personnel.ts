@@ -156,14 +156,14 @@ function renderStaffDetailModal(
 
   const upgradeBtn = createStaffUpgradeButton(staffInfo, () => {
     // Обновляем модалку деталей и карточку в сетке на месте — без пересоздания окон
-    updateStaffDetailUI(modal, staffInfo.id)
+    updateStaffDetailUI(modal, staffInfo.id, shiftStaff)
     updatePersonnelCardSpeed(staffInfo.id)
   })
   if (upgradeBtn) body.appendChild(upgradeBtn)
 
   // Жетон повышения — повышает скорость без денег
   const tokenBtn = createTokenUpgradeButton(staffInfo, () => {
-    updateStaffDetailUI(modal, staffInfo.id)
+    updateStaffDetailUI(modal, staffInfo.id, shiftStaff)
     updatePersonnelCardSpeed(staffInfo.id)
   })
   if (tokenBtn) body.appendChild(tokenBtn)
@@ -1061,10 +1061,14 @@ export function updatePersonnelCardEquipment(staffId: string, shiftStaff: ShiftS
 
 /**
  * Обновляет модалку деталей сотрудника на месте после прокачки:
- * звёзды скорости и кнопку. Не пересоздаёт окно,
+ * звёзды скорости, доходность и кнопку. Не пересоздаёт окно,
  * поэтому скролл модалки не сбрасывается.
  */
-export function updateStaffDetailUI(modal: HTMLElement, staffId: string): void {
+export function updateStaffDetailUI(
+  modal: HTMLElement,
+  staffId: string,
+  shiftStaff: ShiftStaff,
+): void {
   const staff = getStaffById(staffId)
   if (!staff) return
 
@@ -1075,6 +1079,13 @@ export function updateStaffDetailUI(modal: HTMLElement, staffId: string): void {
   // Звёзды скорости (уровень внутри тира)
   const speedEl = modal.querySelector('.staff-detail-speed') as HTMLElement | null
   if (speedEl) speedEl.textContent = '⭐'.repeat(Math.min(10, progress.level)) + '☆'.repeat(10 - Math.min(10, progress.level))
+
+  // Доходность: KPI зависит от скорости, которая только что выросла
+  const incomeEl = modal.querySelector('.staff-detail-income-value') as HTMLElement | null
+  if (incomeEl) {
+    const income = calculateStaffKpi(shiftStaff, state.staffUpgrades)
+    incomeEl.textContent = `${formatPassiveIncome(income)}/сек`
+  }
 
   // Обновляем закладку тира
   const bookmark = modal.querySelector('.staff-tier-bookmark') as HTMLImageElement | null
