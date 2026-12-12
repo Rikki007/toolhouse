@@ -4,6 +4,7 @@ import type { SkillPath, BranchChoiceKey } from '../types/skills.ts'
 import type { ShiftStaff } from '../types/equipment.ts'
 import { LEGENDARY_SETS, type LegendarySet } from './legendarySets.ts'
 import { BAD_ENDING_COURSES, type EndingCourse } from './skillAnalysis.ts'
+import { ACTING_MAX_LEVEL } from './actingManager.ts'
 import { isFullLegendarySetWorn } from '../utils/legendarySets.ts'
 
 // ==================== Уровень игрока ====================
@@ -51,6 +52,15 @@ function isRegimeRenegade(state: AppState): boolean {
 /** Баланс: нет доминирующей ветки */
 function isRegimeBalanced(state: AppState): boolean {
   return !isRegimeParagon(state) && !isRegimeRenegade(state)
+}
+
+/**
+ * Выбраны ли все развилки оси. К моменту концовки (финальный гейт) выбраны все,
+ * а в начале игры и после переезда на новый склад branchChoices пуст —
+ * без этой проверки нейтральные ачивки открывались бы сразу.
+ */
+function areAllBranchesChosen(state: AppState, levels: BranchChoiceKey[]): boolean {
+  return levels.every((key) => state.branchChoices[key] !== undefined)
 }
 
 // ==================== Бизнес (legal vs dark) ====================
@@ -324,6 +334,16 @@ function isHeaddressWorn(state: AppState, staffId: string, headdressId: string):
   )
 }
 
+/** Надет ли хоть на кого-то из смены указанный комплект: головной убор + одежда */
+function isOutfitWorn(state: AppState, headdressId: string, uniformId: string): boolean {
+  return SHIFT_KEYS.some((key) =>
+    getShiftMembers(state, key).some(
+      (member) =>
+        member.slots.headdress === headdressId && member.slots.uniform === uniformId,
+    ),
+  )
+}
+
 // ==================== КОНЦОВКИ ====================
 
 /** Получена ли указанная концовка (хотя бы раз) */
@@ -437,7 +457,13 @@ export const achievements: AchievementDef[] = [
     title: 'Центрист',
     description: 'Свобода и контроль уравновешены. Ни одна из идеологий не получила решающего преимущества.',
     imageKey: 'achievements/regime_balanced',
-    check: isRegimeBalanced,
+    // В начале игры и после переезда на новый склад выборов нет, и ось
+    // формально нейтральна — ачивку выдаём только когда игрок дошёл до одной
+    // из пяти концовок и все развилки оси к этому моменту выбраны
+    check: (state) =>
+      state.endingsSeen.length > 0 &&
+      areAllBranchesChosen(state, REGIME_BRANCH_LEVELS) &&
+      isRegimeBalanced(state),
   },
   {
     id: 'regime_renegade',
@@ -474,7 +500,14 @@ export const achievements: AchievementDef[] = [
     title: 'Прагматик',
     description: 'Закон и выгода уравновешены. Вы не чураетесь тёмных схем, но и не строите на них весь бизнес.',
     imageKey: 'achievements/business_balanced',
-    check: (state) => !isBusinessLegal(state) && !isBusinessDark(state),
+    // В начале игры и после переезда на новый склад выборов нет, и ось
+    // формально нейтральна — ачивку выдаём только когда игрок дошёл до одной
+    // из пяти концовок и все развилки оси к этому моменту выбраны
+    check: (state) =>
+      state.endingsSeen.length > 0 &&
+      areAllBranchesChosen(state, BUSINESS_BRANCH_LEVELS) &&
+      !isBusinessLegal(state) &&
+      !isBusinessDark(state),
   },
   {
     id: 'business_dark',
@@ -649,6 +682,33 @@ export const achievements: AchievementDef[] = [
     legendarySetKey: set.key,
     check: (state: AppState) => isLegendarySetWorn(state, set),
   })),
+
+  // ===== СНАРЯЖЕНИЕ =====
+  {
+    id: 'rigging_coin_set',
+    title: 'Coin комплект',
+    description:
+      'Сотрудник вышел в смену в каскетке «Coin» и жилете «Coin». Фирменный стиль на людях.',
+    imageKey: 'achievements/rigging_coin_set',
+    check: (state) => isOutfitWorn(state, 'helmet_08', 'closes_12'),
+  },
+  {
+    id: 'rigging_tdk_set',
+    title: 'Всегда комплект',
+    description:
+      'Сотрудник вышел в смену в каскетке «ТДК» и жилете «ТДК». Полная форма — всегда.',
+    imageKey: 'achievements/rigging_tdk_set',
+    check: (state) => isOutfitWorn(state, 'helmet_09', 'closes_11'),
+  },
+
+  // ===== И.О. =====
+  {
+    id: 'acting_max_level',
+    title: 'Максимальный И.О.',
+    description: 'И.О. достигла максимального уровня: все навыки прокачаны до предела.',
+    imageKey: 'achievements/acting_max_level',
+    check: (state) => state.actingManager.level >= ACTING_MAX_LEVEL,
+  },
 
   // ===== КОНЦОВКИ =====
   {

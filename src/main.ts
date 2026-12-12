@@ -18,8 +18,9 @@ import { renderGameScreen } from './ui/gameScreen.ts'
 import { maybeShowIntro } from './components/introModal.ts'
 import { getState } from './state/state.ts'
 import { setTheme } from './state/settingsStore.ts'
-import { initEquipmentImages, initSkillsImages } from './assets/assetLoader.ts'
+import { initEquipmentImages, initSkillsImages, getAllAssetUrls } from './assets/assetLoader.ts'
 import { showPreloader, hidePreloader, PRELOADER_DISCLAIMER } from './components/preloader.ts'
+import { preloadImagesAll } from './utils/assetPreloader.ts'
 import { initAudioFromSettings } from './state/audioManager.ts'
 import { registerServiceWorker } from './utils/pwaRegister.ts'
 
@@ -59,18 +60,27 @@ let preloader = showPreloader(app, PRELOADER_DISCLAIMER)
 /** Момент показа стартового прелоадера — чтобы выдержать минимальную длительность */
 const preloaderShownAt = Date.now()
 
+/** Загрузка всех картинок игры: разрешается, когда они все в кэше браузера */
+const assetsLoaded = preloadImagesAll(getAllAssetUrls())
+
 /**
- * Дожидается, пока стартовый прелоадер провисит минимум minDuration от момента показа,
- * и скрывает его. Не создаёт второй прелоадер поверх первого.
+ * Скрывает стартовый прелоадер, когда истекла минимальная длительность И
+ * все картинки загрузились. Если данные грузятся быстрее minDuration —
+ * прелоадер всё равно провисит minDuration.
+ * Не создаёт второй прелоадер поверх первого.
  */
-function waitAndHideStartPreloader(minDuration: number = 3000): Promise<void> {
-  const remaining = Math.max(0, minDuration - (Date.now() - preloaderShownAt))
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      hidePreloader(preloader)
-      resolve()
-    }, remaining)
-  })
+async function waitAndHideStartPreloader(minDuration: number = 3000): Promise<void> {
+  await Promise.all([
+    new Promise<void>((resolve) => {
+      const tick = () => {
+        if (Date.now() - preloaderShownAt >= minDuration) resolve()
+        else setTimeout(tick, 100)
+      }
+      tick()
+    }),
+    assetsLoaded,
+  ])
+  hidePreloader(preloader)
 }
 
 /**
@@ -181,8 +191,8 @@ export async function showTutorial(): Promise<void> {
 
 // Скрываем прелоадер после полной загрузки страницы
 window.addEventListener('load', async () => {
-  // Держим прелоадер минимум 3 секунды после старта, затем открываем главное меню
-  await waitAndHideStartPreloader(3000)
+  // Держим прелоадер, пока не загрузятся все картинки, но не меньше 2 секунд
+  await waitAndHideStartPreloader(2000)
   await showMenu()
 })
 

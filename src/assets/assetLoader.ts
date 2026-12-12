@@ -948,6 +948,11 @@ export const achievementImages: Record<string, string> = {
   'achievements/ending_balanced': empireOfTrustImg,
   'achievements/phoenix': masterLevelFifth,
 
+  // ===== Снаряжение и И.О. =====
+  'achievements/rigging_coin_set': helmet08,
+  'achievements/rigging_tdk_set': helmet09,
+  'achievements/acting_max_level': actingAva,
+
   // ===== Тематические смены: каскетки клубов и аватары «лиц» команды =====
   'achievements/team_blue_shift': picker28,
   'achievements/team_manchester_united': helmet05,
@@ -956,4 +961,36 @@ export const achievementImages: Record<string, string> = {
   'achievements/team_manchester_city': helmet13,
   'achievements/team_the_boys': picker31,
   'achievements/team_mortal_kombat': picker34,
+}
+
+/**
+ * Все картинки игры одним списком: для предзагрузки на стартовом прелоадере.
+ * Функция, а не константа: маппинги заполняются в init*Images(), которые
+ * вызываются уже после импорта модуля. Дубликаты отсекает preloadImagesAll.
+ */
+export function getAllAssetUrls(): string[] {
+  return [
+    // Персонал и техника
+    ...Object.values(orderPickerImages),
+    ...Object.values(reachTruckImages),
+    ...Object.values(richDriversImages),
+    ...Object.values(pickerImages),
+    ...Object.values(mastersImages),
+    ...Object.values(masterLevelImages),
+    // Снаряжение и тир персонала
+    ...Object.values(riggingImages),
+    ...Object.values(tierImages),
+    // Навыки
+    ...Object.values(skillImages),
+    ...Object.values(skillLevelImages),
+    // Интерфейс, жетоны, ссылки, ачивки
+    ...Object.values(interfaceIconImages),
+    ...Object.values(actingParamImages),
+    ...Object.values(linkIconImages),
+    ...Object.values(tokenImages),
+    ...Object.values(achievementImages),
+    // Кадры анимаций
+    ...coinFrames,
+    ...lootBoxFrames,
+  ]
 }

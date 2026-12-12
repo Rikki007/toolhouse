@@ -92,6 +92,18 @@ export const ACTING_MAX_BRANCH_LEVELS: Record<ActingBranchId, number> = {
 }
 
 /**
+ * Максимальный уровень И.О.: один уровень даёт одно очко навыков,
+ * поэтому потолок — сумма максимумов всех навыков плюс первый уровень.
+ * Опыт выше этого уровня копить смысла нет: прокачивать больше нечего.
+ */
+export const ACTING_MAX_LEVEL: number =
+  1 +
+  ACTING_MAX_BRANCH_LEVELS.performance +
+  ACTING_MAX_BRANCH_LEVELS.duration +
+  ACTING_MAX_BRANCH_LEVELS.tokens +
+  ACTING_MAX_BRANCH_LEVELS.boost
+
+/**
  * Фиксированная цена первого уровня навыка (хаускоины).
  * Не зависит от пассивного дохода: игрок может менять состав смен и доход,
  * а цена навыков должна оставаться стабильной.
