@@ -96,6 +96,9 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'staff', id: 'picker_33' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
   { reward: { type: 'staff', id: 'picker_34' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
   { reward: { type: 'staff', id: 'picker_35' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_36' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_37' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'picker_38' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
 
   // --- Персонал водители: легендарные (500000, 10★) ---
   { reward: { type: 'staff', id: 'reachtruck_18' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
@@ -111,6 +114,9 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'staff', id: 'reachtruck_28' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
   { reward: { type: 'staff', id: 'reachtruck_29' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
   { reward: { type: 'staff', id: 'reachtruck_30' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_31' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_32' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
+  { reward: { type: 'staff', id: 'reachtruck_33' }, weight: 3, minLevel: LOOTBOX_LEGENDARY_STAFF_MIN_LEVEL },
 
   // --- Снаряжение: веса по редкости (слабое падает чаще, сильное — реже) ---
   // Каски: factor 1.25–1.3 обычные, 1.5 — золотая
@@ -176,6 +182,11 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'rigging', id: 'helmet_scorpion' }, weight: 3 },
   { reward: { type: 'rigging', id: 'helmet_soldierBoy' }, weight: 3 },
   { reward: { type: 'rigging', id: 'helmet_srHartman' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'helmet_rick' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'helmet_rust' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'helmet_sparrow' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'helmet_arthas' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'helmet_white' }, weight: 3 },
 
   // Куртки персонажей
   { reward: { type: 'rigging', id: 'closes_isaak' }, weight: 3 },
@@ -201,6 +212,12 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'rigging', id: 'closes_homelander' }, weight: 3 },
   { reward: { type: 'rigging', id: 'closes_trevor' }, weight: 3 },
   { reward: { type: 'rigging', id: 'closes_srHartman' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_rick' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_rust' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_sparrow' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_arthas' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_white' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'closes_wick' }, weight: 3 },
 
   // Терминалы персонажей (редкие)
   { reward: { type: 'rigging', id: 'ted_isaak' }, weight: 3 },
@@ -227,6 +244,11 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'rigging', id: 'ted_scorpion' }, weight: 3 },
   { reward: { type: 'rigging', id: 'ted_soldierBoy' }, weight: 3 },
   { reward: { type: 'rigging', id: 'ted_trevor' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'ted_rick' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'ted_rust' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'ted_sparrow' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'ted_arthas' }, weight: 3 },
+  { reward: { type: 'rigging', id: 'ted_wick' }, weight: 3 },
 
   // --- Жетоны ---
   { reward: { type: 'token', id: 'lootboxTokenGold' }, weight: 4 },

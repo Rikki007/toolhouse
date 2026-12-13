@@ -74,6 +74,9 @@ import beaverBut from './richAva/butcher.png'
 import beaverPro from './richAva/prophet.png'
 import beaverHar from './richAva/srHartman.png'
 import beaverVad from './richAva/vader.png'
+import beaverArthas from './richAva/arthasMenethil.png'
+import beaverWhite from './richAva/walterWhite.png'
+import beaverSanchez from './richAva/rickSanchez.png'
 
 // Сборщики
 import picker01 from './pickerAva/picker01.png'
@@ -111,6 +114,9 @@ import picker32 from './pickerAva/trevor.png'
 import picker33 from './pickerAva/soldierBoy.png'
 import picker34 from './pickerAva/scorpion.png'
 import picker35 from './pickerAva/subziro.png'
+import picker36 from './pickerAva/rustCohle.png'
+import picker37 from './pickerAva/jackSparrow.png'
+import picker38 from './pickerAva/johnWick.png'
 
 // Снаряжение
 import helmet01 from './rigging/helmet01.png'
@@ -219,6 +225,22 @@ import trevorCloses from './rigging/trevorCloses.png'
 import trevorTed from './rigging/trevorTed.png'
 import srHartmanHelmet from './rigging/srHartmanHelmet.png'
 import srHartmanCloses from './rigging/srHartmanCloses.png'
+import rickHelmet from './rigging/rickSanchezHelmet.png'
+import rickCloses from './rigging/rickSanchezCloses.png'
+import rickTed from './rigging/rickSanchezTed.png'
+import rustHelmet from './rigging/rustCohleHelmet.png'
+import rustCloses from './rigging/rustCohleCloses.png'
+import rustTed from './rigging/rustCohleTed.png'
+import sparrowHelmet from './rigging/jackSparrowHelmet.png'
+import sparrowCloses from './rigging/jackSparrowCloses.png'
+import sparrowTed from './rigging/jackSparrowTed.png'
+import arthasHelmet from './rigging/arthasMenethilHelmet.png'
+import arthasCloses from './rigging/arthasMenethilCloses.png'
+import arthasTed from './rigging/arthasMenethilTed.png'
+import whiteHelmet from './rigging/walterWhiteHelmet.png'
+import whiteCloses from './rigging/walterWhiteCloses.png'
+import wickCloses from './rigging/johnWickCloses.png'
+import wickTed from './rigging/johnWickTed.png'
 
 // Иконки интерфейса
 import lootboxIcon from './interfaceIcon/lootbox.png'
@@ -523,6 +545,9 @@ export function initEquipmentImages(): void {
   richDriversImages['beaver_pro'] = beaverPro
   richDriversImages['beaver_har'] = beaverHar
   richDriversImages['beaver_vad'] = beaverVad
+  richDriversImages['beaver_arthas'] = beaverArthas
+  richDriversImages['beaver_white'] = beaverWhite
+  richDriversImages['beaver_sanchez'] = beaverSanchez
 
   // Сборщики
   pickerImages['picker_01'] = picker01
@@ -560,6 +585,9 @@ export function initEquipmentImages(): void {
   pickerImages['picker_33'] = picker33
   pickerImages['picker_34'] = picker34
   pickerImages['picker_35'] = picker35
+  pickerImages['picker_36'] = picker36
+  pickerImages['picker_37'] = picker37
+  pickerImages['picker_38'] = picker38
 
   // Снаряжение
   riggingImages['helmet_01'] = helmet01
@@ -690,6 +718,29 @@ export function initEquipmentImages(): void {
 
   riggingImages['helmet_srHartman'] = srHartmanHelmet
   riggingImages['closes_srHartman'] = srHartmanCloses
+
+  riggingImages['helmet_rick'] = rickHelmet
+  riggingImages['closes_rick'] = rickCloses
+  riggingImages['ted_rick'] = rickTed
+
+  riggingImages['helmet_rust'] = rustHelmet
+  riggingImages['closes_rust'] = rustCloses
+  riggingImages['ted_rust'] = rustTed
+
+  riggingImages['helmet_sparrow'] = sparrowHelmet
+  riggingImages['closes_sparrow'] = sparrowCloses
+  riggingImages['ted_sparrow'] = sparrowTed
+
+  riggingImages['helmet_arthas'] = arthasHelmet
+  riggingImages['closes_arthas'] = arthasCloses
+  riggingImages['ted_arthas'] = arthasTed
+
+  // Уолтер Уайт и Джон Уик: комплект не полный, терминала/каски нет
+  riggingImages['helmet_white'] = whiteHelmet
+  riggingImages['closes_white'] = whiteCloses
+
+  riggingImages['closes_wick'] = wickCloses
+  riggingImages['ted_wick'] = wickTed
 
   // Закладки тиров персонала
   tierImages['tierOne'] = tierOneImg
