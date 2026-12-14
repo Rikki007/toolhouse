@@ -10,6 +10,12 @@ import { WITCHER_STORY_STAFF_ID } from './legendaryStoryWitcher.ts'
 import { ISAAK_STORY_STAFF_ID } from './legendaryStoryIsaak.ts'
 import { TERMINATOR_STORY_STAFF_ID } from './legendaryStoryTerminator.ts'
 import { WALTER_STORY_STAFF_ID } from './legendaryStoryWalter.ts'
+import { STRELOK_STORY_STAFF_ID } from './legendaryStoryStrelok.ts'
+import { RICK_STORY_STAFF_ID } from './legendaryStoryRick.ts'
+import { DOOM_SLAYER_STORY_STAFF_ID } from './legendaryStoryDoom.ts'
+import { JACK_STORY_STAFF_ID } from './legendaryStoryJack.ts'
+import { JOHN_WICK_STORY_STAFF_ID } from './legendaryStoryWick.ts'
+import { RAMBO_STORY_STAFF_ID } from './legendaryStoryRambo.ts'
 import { isFullLegendarySetWorn } from '../utils/legendarySets.ts'
 
 // ==================== Уровень игрока ====================
@@ -738,6 +744,68 @@ export const achievements: AchievementDef[] = [
     staffId: WALTER_STORY_STAFF_ID,
     // Ачивка не зависит от финала: важно, что история завершилась
     check: (state: AppState) => state.legendaryStories[WALTER_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_strelok_anomaly',
+    title: 'Аномальная зона',
+    description:
+      'История Меченого дошла до развязки: странное свечение в дальнем секторе и аномалия, тянувшая металл, — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_strelok_anomaly',
+    staffId: STRELOK_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[STRELOK_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_rick_portal',
+    title: 'Наука превыше всего',
+    description:
+      'История Рика Санчеза дошла до развязки: нестабильный портал в подсобке и альтернативные версии учёного — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_rick_portal',
+    staffId: RICK_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[RICK_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_doom_container',
+    title: 'Зачистка грузового сектора',
+    description:
+      'История Палача Рока дошла до развязки: незваные гости в грузовых контейнерах — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_doom_container',
+    staffId: DOOM_SLAYER_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) =>
+      state.legendaryStories[DOOM_SLAYER_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_jack_treasure',
+    title: 'Сокровища склада',
+    description:
+      'История Джека Воробья дошла до развязки: пропавшая партия оборудования и хитрый план капитана — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_jack_treasure',
+    staffId: JACK_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[JACK_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_wick_closed_case',
+    title: 'Дело закрыто',
+    description:
+      'История Джона Уика дошла до развязки: повреждённый автомобиль и попытка проникновения в грузовой сектор — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_wick_closed_case',
+    staffId: JOHN_WICK_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) =>
+      state.legendaryStories[JOHN_WICK_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_rambo_no_one_left',
+    title: 'Никого не оставил позади',
+    description:
+      'История Рэмбо дошла до развязки: пропавшая смена в дальнем секторе и возвращение нарушителей — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_rambo_no_one_left',
+    staffId: RAMBO_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[RAMBO_STORY_STAFF_ID]?.stage === 'finished',
   },
 
   // ===== СНАРЯЖЕНИЕ =====

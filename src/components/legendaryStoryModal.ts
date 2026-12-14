@@ -8,6 +8,7 @@ import { pickerImages, richDriversImages } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 import {
   getStoryState,
+  getActiveStoryDef,
   isStoryDue,
   syncLegendaryStories,
   pruneExpiredStaffDebuffs,
@@ -18,7 +19,6 @@ import {
   finishStory,
   scheduleStoryNews,
 } from '../state/legendaryStoryStore.ts'
-import { LEGENDARY_STORIES } from '../data/legendaryStories.ts'
 
 /** Как часто наблюдатель проверяет, пора ли показать следующее окно истории */
 const OBSERVER_TICK = 1000
@@ -260,8 +260,10 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
     // Не накладываем окно истории поверх магазина, инвентаря и других модалок
     if (hasOpenModal(container)) return
 
-    const due = LEGENDARY_STORIES.find((def) => isStoryDue(def.staffId))
+    const due = getActiveStoryDef()
     if (!due) return
+    // Истории идут по одной: показываем окно только активной истории
+    if (!isStoryDue(due.staffId)) return
 
     showing = true
     showStoryDialog(due)

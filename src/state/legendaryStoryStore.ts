@@ -43,12 +43,101 @@ function writeStoryState(staffId: string, story: LegendaryStoryState): void {
   })
 }
 
+/** Удаляет состояние истории (сотрудник ушёл до начала сюжета) */
+function removeStoryState(staffId: string): void {
+  const state = getState()
+  if (!(staffId in state.legendaryStories)) return
+  const next = { ...state.legendaryStories }
+  delete next[staffId]
+  updateState({ legendaryStories: next })
+}
+
 /**
- * Двигает все истории легендарных сотрудников по времени.
+ * История, которая идёт прямо сейчас: уже началась и ещё не завершена.
+ * Пока такая есть, остальные истории ждут в очереди — иначе окна И.О.
+ * разных сотрудников накладывались бы друг на друга.
+ * Если начатых историй несколько (старый сейв), активной считается та,
+ * чей сотрудник раньше всех вышел в смену, — остальные ждут своей очереди.
+ */
+export function getActiveStoryDef(): LegendaryStoryDef | null {
+  let best: { def: LegendaryStoryDef; startedAt: number } | null = null
+
+  for (const def of LEGENDARY_STORIES) {
+    const story = getStoryState(def.staffId)
+    if (!story) continue
+    if (story.stage === 'idle' || story.stage === 'finished') continue
+    const startedAt = story.assignedAt ?? Number.MAX_SAFE_INTEGER
+    if (!best || startedAt < best.startedAt) {
+      best = { def, startedAt }
+    }
+  }
+
+  return best?.def ?? null
+}
+
+/**
+ * Готовит истории, которые ещё не начались: запоминает момент выхода
+ * сотрудника в смену и забывает прогресс тех, кого продали до старта
+ * (иначе такая история навсегда занимала бы очередь).
+ */
+function prepareIdleStories(): void {
+  for (const def of LEGENDARY_STORIES) {
+    const story = getStoryState(def.staffId)
+    if (story && story.stage !== 'idle') continue
+
+    // Продали до начала истории — прогресс не нужен
+    if (!isStaffOwned(def.staffId)) {
+      if (story) removeStoryState(def.staffId)
+      continue
+    }
+
+    if (!story) {
+      // Отсчёт старта идёт только с момента выхода сотрудника в рабочую смену
+      if (!isStaffInAnyShift(def.staffId)) continue
+      writeStoryState(def.staffId, { stage: 'idle', nextAt: 0, assignedAt: Date.now() })
+      continue
+    }
+
+    if (story.assignedAt === null) {
+      // Сейв мог сохраниться до выхода в смену — фиксируем момент старта
+      writeStoryState(def.staffId, { ...story, assignedAt: Date.now() })
+    }
+  }
+}
+
+/** Следующая история в очереди: чей сотрудник раньше всех вышел в смену */
+function pickNextIdleStory(): LegendaryStoryDef | null {
+  let best: { def: LegendaryStoryDef; assignedAt: number } | null = null
+
+  for (const def of LEGENDARY_STORIES) {
+    const story = getStoryState(def.staffId)
+    if (!story || story.stage !== 'idle') continue
+    if (story.assignedAt === null) continue
+    if (!best || story.assignedAt < best.assignedAt) {
+      best = { def, assignedAt: story.assignedAt }
+    }
+  }
+
+  return best?.def ?? null
+}
+
+/**
+ * Двигает сюжеты легендарных сотрудников по времени.
+ * Истории идут строго по одной: пока текущая не дошла до стадии «завершена»,
+ * следующая остаётся в очереди и не начинается.
  * Вызывается наблюдателем раз в секунду — все переходы идемпотентны.
  */
 export function syncLegendaryStories(): void {
-  for (const def of LEGENDARY_STORIES) syncStory(def)
+  prepareIdleStories()
+
+  const active = getActiveStoryDef()
+  if (active) {
+    advanceStory(active)
+    return
+  }
+
+  const next = pickNextIdleStory()
+  if (next) advanceStory(next)
 }
 
 /**
@@ -56,18 +145,10 @@ export function syncLegendaryStories(): void {
  * переводит «отряд в отъезде» в «отряд вернулся», публикует отложенную новость
  * и ловит увольнение сотрудника посреди истории.
  */
-function syncStory(def: LegendaryStoryDef): void {
+function advanceStory(def: LegendaryStoryDef): void {
   const { staffId } = def
   const story = getStoryState(staffId)
-
-  if (!story) {
-    // История стартует только после первого выхода сотрудника в рабочую смену
-    if (!isStaffInAnyShift(staffId)) return
-    writeStoryState(staffId, { stage: 'idle', nextAt: 0, assignedAt: Date.now() })
-    return
-  }
-
-  if (story.stage === 'finished') return
+  if (!story || story.stage === 'finished') return
 
   // Уволили посреди истории: показываем прощание и откладываем новость
   if (!isStaffOwned(staffId)) {
@@ -78,11 +159,7 @@ function syncStory(def: LegendaryStoryDef): void {
   }
 
   if (story.stage === 'idle') {
-    if (story.assignedAt === null) {
-      // Сейв мог сохраниться до выхода в смену — фиксируем момент старта
-      writeStoryState(staffId, { ...story, assignedAt: Date.now() })
-      return
-    }
+    if (story.assignedAt === null) return
     if (Date.now() - story.assignedAt >= def.startDelayMs) {
       writeStoryState(staffId, { ...story, stage: 'call', nextAt: 0 })
     }
