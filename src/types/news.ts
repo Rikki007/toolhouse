@@ -1,5 +1,5 @@
 /** Источник новости: откуда пришло событие */
-export type NewsKind = 'offline' | 'global' | 'locale' | 'achievement'
+export type NewsKind = 'offline' | 'global' | 'locale' | 'achievement' | 'legendary'
 
 /**
  * Новость о произошедшем событии.

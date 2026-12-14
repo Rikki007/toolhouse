@@ -5,6 +5,11 @@ import type { ShiftStaff } from '../types/equipment.ts'
 import { LEGENDARY_SETS, type LegendarySet } from './legendarySets.ts'
 import { BAD_ENDING_COURSES, type EndingCourse } from './skillAnalysis.ts'
 import { ACTING_MAX_LEVEL } from './actingManager.ts'
+import { RUST_STORY_STAFF_ID } from './legendaryStoryRust.ts'
+import { WITCHER_STORY_STAFF_ID } from './legendaryStoryWitcher.ts'
+import { ISAAK_STORY_STAFF_ID } from './legendaryStoryIsaak.ts'
+import { TERMINATOR_STORY_STAFF_ID } from './legendaryStoryTerminator.ts'
+import { WALTER_STORY_STAFF_ID } from './legendaryStoryWalter.ts'
 import { isFullLegendarySetWorn } from '../utils/legendarySets.ts'
 
 // ==================== Уровень игрока ====================
@@ -682,6 +687,58 @@ export const achievements: AchievementDef[] = [
     legendarySetKey: set.key,
     check: (state: AppState) => isLegendarySetWorn(state, set),
   })),
+
+  // ===== СЮЖЕТЫ ЛЕГЕНДАРНЫХ СОТРУДНИКОВ =====
+  {
+    id: 'legend_rust_kings_trail',
+    title: 'По следам короля в жёлтом',
+    description:
+      'История Растина Коула дошла до развязки: дело о девушке с рогами в лесу закрыто, чем бы оно ни закончилось.',
+    imageKey: 'achievements/legend_rust_kings_trail',
+    staffId: RUST_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[RUST_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_witcher_plague_maiden',
+    title: 'Ведьмачий контракт',
+    description:
+      'История Геральта дошла до развязки: моровая дама и чума на стикеровке — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_witcher_plague_maiden',
+    staffId: WITCHER_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[WITCHER_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_isaak_obelisk',
+    title: 'Единый обелиск',
+    description:
+      'История Айзека Кларка дошла до развязки: истерия среди сборщиков и общество юнитологов — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_isaak_obelisk',
+    staffId: ISAAK_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[ISAAK_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_terminator_judgment_day',
+    title: 'Судный день отменяется',
+    description:
+      'История Терминатора дошла до развязки: Арнольд Шварценеггер у ворот и Ворона И. — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_terminator_judgment_day',
+    staffId: TERMINATOR_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[TERMINATOR_STORY_STAFF_ID]?.stage === 'finished',
+  },
+  {
+    id: 'legend_walter_blue_candy',
+    title: 'Синие леденцы',
+    description:
+      'История Уолтера Уайта дошла до развязки: химический запах в бывшем кофепоинте и подпольная лаборатория — чем бы дело ни закончилось.',
+    imageKey: 'achievements/legend_walter_blue_candy',
+    staffId: WALTER_STORY_STAFF_ID,
+    // Ачивка не зависит от финала: важно, что история завершилась
+    check: (state: AppState) => state.legendaryStories[WALTER_STORY_STAFF_ID]?.stage === 'finished',
+  },
 
   // ===== СНАРЯЖЕНИЕ =====
   {

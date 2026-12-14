@@ -5,6 +5,7 @@ import { calculatePassiveIncome, calculateShiftsMultiplier, getIncomeSources } f
 import { playerLevel as getPlayerLevel } from '../utils/skillProgress.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { isStaffResting } from '../utils/staffRest.ts'
 
 export { SHIFT_CONFIGS as shiftConfigs }
 
@@ -24,6 +25,7 @@ export function updateStateWithIncome(changes: Partial<AppState>): void {
       shifts: changes.shifts ?? state.shifts,
       staffUpgrades: changes.staffUpgrades ?? state.staffUpgrades,
       masterUpgrades: changes.masterUpgrades ?? state.masterUpgrades,
+      staffDebuffs: changes.staffDebuffs ?? state.staffDebuffs,
       xpMoney: changes.xpMoney ?? state.xpMoney,
     })),
   })
@@ -337,7 +339,12 @@ export function assignStaffToShift(
   const state = getState()
   const shiftKey = getShiftKeyById(shiftId)
   const shift = state.shifts[shiftKey]
-  
+
+  // Сотрудник на больничном (сюжет легендарного сотрудника) в смену не встаёт
+  if (isStaffResting(state, staffId)) {
+    return false
+  }
+
   // Проверяем, что смена активна
   if (!shift.isActive) {
     return false

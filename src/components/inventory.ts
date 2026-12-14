@@ -9,6 +9,7 @@ import { updateUpgradeCardUI } from '../utils/inventory.ts'
 import { createTokenUpgradeButton } from './staffUpgradeButton.ts'
 import { openStaffTokenPicker } from './staffTokenModal.ts'
 import { assignStaffToShift, getActiveShifts, getShiftSlotAvailability } from '../state/shiftsStore.ts'
+import { getStaffRestRemainingMs } from '../utils/staffRest.ts'
 import { playSound } from '../state/audioManager.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { TOKENS } from '../data/tokens.ts'
@@ -71,6 +72,13 @@ export function openInventoryModal(container: HTMLElement): void {
 function openShiftSelector(staffId: string, role: 'forklift' | 'picker'): void {
   const container = document.querySelector('.game-screen') as HTMLElement | null
   if (!container) return
+
+  // Сотрудник на больничном после сюжетного события — в смену пока нельзя
+  const restLeft = getStaffRestRemainingMs(getState(), staffId)
+  if (restLeft > 0) {
+    alert(`Сотрудник на больничном и вернётся через ${Math.ceil(restLeft / 60000)} мин.`)
+    return
+  }
 
   const activeShifts = getActiveShifts()
   if (activeShifts.length === 0) {

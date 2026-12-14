@@ -2282,6 +2282,137 @@
   }
 }
 
+/* ===== Выбор отряда в истории легендарного сотрудника ===== */
+.legendary-search-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(30, 20, 55, 0.78),
+    rgba(6, 4, 12, 0.95) 70%
+  );
+  z-index: 200;
+  animation: fadeIn 0.3s ease;
+}
+
+.legendary-search-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 100%;
+  padding: 22px;
+  box-sizing: border-box;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #211a38 0%, #171226 100%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.legendary-search-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.legendary-search-subtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a1a1aa;
+}
+
+.legendary-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.legendary-search-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e4e7;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.legendary-search-item-selected {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.legendary-search-avatar {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.legendary-search-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legendary-search-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legendary-search-role {
+  font-size: 12px;
+  color: #a1a1aa;
+}
+
+.legendary-search-mark {
+  flex: 0 0 auto;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fbbf24;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.legendary-search-item-selected .legendary-search-mark {
+  opacity: 1;
+}
+
+.legendary-search-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.legendary-search-confirm:disabled {
+  filter: grayscale(0.6);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .legendary-search-item:hover {
+    border-color: rgba(251, 191, 36, 0.6);
+  }
+}
+
 /* ===== PWA: баннер обновления ===== */
 /*
  * Единственное исключение из правила «absolute внутри #app»: это не экран игры,

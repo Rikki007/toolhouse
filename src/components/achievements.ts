@@ -37,6 +37,13 @@ function getAchievementImageSrc(ach: (typeof achievements)[number]): string | un
     const src = staff?.avatar ? pickerImages[staff.avatar] || richDriversImages[staff.avatar] : ''
     if (src) return src
   }
+
+  if (ach.staffId) {
+    const staff = getStaffById(ach.staffId)
+    const src = staff?.avatar ? pickerImages[staff.avatar] || richDriversImages[staff.avatar] : ''
+    if (src) return src
+  }
+
   return interfaceIconImages[ach.imageKey]
 }
 

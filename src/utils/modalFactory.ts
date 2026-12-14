@@ -69,6 +69,17 @@ export function createModal(
 }
 
 /**
+ * Открыта ли сейчас какая-нибудь модалка.
+ * Нужно наблюдателям событий: они не должны накладывать окно поверх окна.
+ */
+export function hasOpenModal(container: HTMLElement): boolean {
+  return Array.from(container.children).some((child) => {
+    const className = (child as HTMLElement).className
+    return typeof className === 'string' && className.includes('overlay')
+  })
+}
+
+/**
  * Закрывает верхнюю модалку контейнера через её штатную кнопку закрытия.
  * Нужно, чтобы обучающие окна не наслаивались на окно, из которого их открыли:
  * клик по кнопке прогоняет cleanup и onClose, поэтому хэндлы модалок остаются верными.

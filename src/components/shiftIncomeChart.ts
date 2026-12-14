@@ -129,6 +129,7 @@ export function createShiftIncomeChart(): HTMLElement & { refresh: () => void } 
       state.staffUpgrades,
       state.masterUpgrades,
       level,
+      state.staffDebuffs,
     ).filter((entry) => entry.income > 0)
 
     content.replaceChildren()

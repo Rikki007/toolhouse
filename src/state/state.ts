@@ -1,4 +1,4 @@
-import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId, PlayerStats } from '../types/index.ts'
+import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId, PlayerStats, StaffDebuffs, LegendaryStories, ActingContractState, ActingContractStage } from '../types/index.ts'
 import type { EndingCourse } from '../data/skillAnalysis.ts'
 import { defaultSettings } from './settingsStore.ts'
 import { orderPickersList, reachTrucksList } from '../data/equipment.ts'
@@ -21,6 +21,7 @@ import {
 } from '../data/actingLevels.ts'
 import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import { achievements } from '../data/achievements.ts'
+import { pruneStaffDebuffs } from '../utils/staffDebuffs.ts'
 
 const STORAGE_KEY = 'toolhouse_app_state'
 
@@ -212,6 +213,21 @@ const DEFAULT_ACTING_MANAGER: ActingManagerState = {
   tokenProgressMs: 0,
 }
 
+/**
+ * Контракт И.О. ещё не предлагался.
+ * nextAt = 0 — первая попытка происходит сразу при входе в игру.
+ */
+function createDefaultActingContract(): ActingContractState {
+  return {
+    stage: 'idle',
+    eventIndex: 0,
+    nextAt: 0,
+    acceptedAt: 0,
+    success: false,
+    amount: 0,
+  }
+}
+
 export interface AppState {
   settings: Settings
   shop: ShopState
@@ -279,6 +295,14 @@ export interface AppState {
   firstStaffHintSeen: boolean
   /** Показано ли окно И.О. после распределения первого сотрудника в смену */
   firstShiftAssignSeen: boolean
+  /** Прогресс сюжетов легендарных сотрудников: staffId → состояние истории */
+  legendaryStories: LegendaryStories
+  /** Временные падения производительности: staffId → множитель и срок */
+  staffDebuffs: StaffDebuffs
+  /** Сотрудники на больничном: staffId → timestamp возвращения */
+  staffRestUntil: Record<string, number>
+  /** Опасный контракт от И.О.: предложение, ожидание итога или показ результата */
+  actingContract: ActingContractState
 }
 
 let state: AppState
@@ -568,8 +592,7 @@ function migrateActingXpToNewScale(xp: number): number {
   return Math.floor(newCurrent + fraction * (newNext - newCurrent))
 }
 
-/** Миграция: у старых сейвов нет прогресса И.О. — подставляем дефолт */
-function migrateActingManager(raw: unknown): ActingManagerState {
+/** Миграция: у старых сейвов нет прогресса И.О. — подставляем дефолт */function migrateActingManager(raw: unknown): ActingManagerState {
   const defaults: ActingManagerState = {
     ...DEFAULT_ACTING_MANAGER,
     branches: { ...DEFAULT_ACTING_MANAGER.branches },
@@ -611,6 +634,77 @@ function migrateActingManager(raw: unknown): ActingManagerState {
         : 0,
     tokenProgressMs:
       typeof data.tokenProgressMs === 'number' && data.tokenProgressMs >= 0 ? data.tokenProgressMs : 0,
+  }
+}
+
+/**
+ * Миграция: временные падения производительности.
+ * У старых сейвов поля нет; битые записи и истёкшие эффекты отбрасываем,
+ * иначе после долгого отсутствия доход считался бы по старому множителю.
+ */
+function migrateStaffDebuffs(raw: unknown): StaffDebuffs {
+  if (!isRecord(raw)) return {}
+  const result: StaffDebuffs = {}
+
+  for (const [staffId, value] of Object.entries(raw)) {
+    if (!isRecord(value)) continue
+    const factor = value.factor
+    const until = value.until
+    if (typeof factor !== 'number' || typeof until !== 'number') continue
+    if (!Number.isFinite(factor) || !Number.isFinite(until)) continue
+    if (factor <= 0 || factor >= 1) continue
+    result[staffId] = { factor, until }
+  }
+
+  return pruneStaffDebuffs(result)
+}
+
+/** Миграция: прогресс сюжетов легендарных сотрудников (у старых сейвов поля нет) */
+function migrateLegendaryStories(raw: unknown): LegendaryStories {
+  if (!isRecord(raw)) return {}
+  return raw as LegendaryStories
+}
+
+/** Миграция: сотрудники на больничном (у старых сейвов поля нет) */
+function migrateStaffRest(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) return {}
+  const result: Record<string, number> = {}
+
+  for (const [staffId, value] of Object.entries(raw)) {
+    if (typeof value === 'number' && Number.isFinite(value)) result[staffId] = value
+  }
+
+  return result
+}
+
+/** Допустимые стадии контракта И.О. — защита от битых значений в сейве */
+const ACTING_CONTRACT_STAGES: readonly ActingContractStage[] = ['idle', 'offer', 'pending', 'result']
+
+/**
+ * Миграция: опасный контракт И.О.
+ * У старых сейвов поля нет — контракт ещё не предлагался,
+ * первая попытка произойдёт при входе в игру.
+ */
+function migrateActingContract(raw: unknown): ActingContractState {
+  const defaults = createDefaultActingContract()
+  if (!isRecord(raw)) return defaults
+
+  const toNumber = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback
+
+  const stage =
+    typeof raw.stage === 'string' &&
+    (ACTING_CONTRACT_STAGES as readonly string[]).includes(raw.stage)
+      ? (raw.stage as ActingContractStage)
+      : defaults.stage
+
+  return {
+    stage,
+    eventIndex: Math.max(0, Math.floor(toNumber(raw.eventIndex, defaults.eventIndex))),
+    nextAt: toNumber(raw.nextAt, defaults.nextAt),
+    acceptedAt: Math.max(0, toNumber(raw.acceptedAt, defaults.acceptedAt)),
+    success: raw.success === true,
+    amount: Math.max(0, toNumber(raw.amount, defaults.amount)),
   }
 }
 
@@ -663,6 +757,7 @@ function normalizeState(parsed: Partial<AppState>): AppState {
   const staffUpgradesState = migrateStaffUpgrades(parsed.staffUpgrades)
   const branchChoicesState: SkillBranchChoices = parsed.branchChoices ?? {}
   const actingManagerState = migrateActingManager(parsed.actingManager)
+  const staffDebuffsState = migrateStaffDebuffs(parsed.staffDebuffs)
 
   // Старые сейвы могли содержать переключатель музыки — поле удалено из настроек
   const { music: _removedMusic, ...savedSettings } = (parsed.settings ?? {}) as Partial<Settings> & { music?: boolean }
@@ -697,6 +792,7 @@ function normalizeState(parsed: Partial<AppState>): AppState {
       shifts,
       staffUpgrades: staffUpgradesState,
       masterUpgrades: parsed.masterUpgrades ?? {},
+      staffDebuffs: staffDebuffsState,
       xpMoney: parsed.xpMoney ?? 0,
     })),
     timeToEvent: parsed.timeToEvent ?? Date.now(),
@@ -720,6 +816,10 @@ function normalizeState(parsed: Partial<AppState>): AppState {
     firstShiftOfferSeen: parsed.firstShiftOfferSeen ?? true,
     firstStaffHintSeen: parsed.firstStaffHintSeen ?? true,
     firstShiftAssignSeen: parsed.firstShiftAssignSeen ?? true,
+    legendaryStories: migrateLegendaryStories(parsed.legendaryStories),
+    staffDebuffs: staffDebuffsState,
+    staffRestUntil: migrateStaffRest(parsed.staffRestUntil),
+    actingContract: migrateActingContract(parsed.actingContract),
   }
 }
 
@@ -796,6 +896,7 @@ function loadState(): AppState {
           shifts: oldData.shifts || DEFAULT_SHIFTS,
           staffUpgrades: oldData.staffUpgrades ?? {},
           masterUpgrades: {},
+          staffDebuffs: {},
           xpMoney: oldData.money ?? 0,
         })
       ),
@@ -817,6 +918,10 @@ function loadState(): AppState {
       firstShiftOfferSeen: true,
       firstStaffHintSeen: true,
       firstShiftAssignSeen: true,
+      legendaryStories: {},
+      staffDebuffs: {},
+      staffRestUntil: {},
+      actingContract: createDefaultActingContract(),
     }
   }
 
@@ -852,6 +957,7 @@ function createDefaultState(): AppState {
       shifts: DEFAULT_SHIFTS,
       staffUpgrades: {},
       masterUpgrades: {},
+      staffDebuffs: {},
       xpMoney: 0,
     })),
     timeToEvent: Date.now(),
@@ -872,6 +978,10 @@ function createDefaultState(): AppState {
     firstShiftOfferSeen: false,
     firstStaffHintSeen: false,
     firstShiftAssignSeen: false,
+    legendaryStories: {},
+    staffDebuffs: {},
+    staffRestUntil: {},
+    actingContract: createDefaultActingContract(),
     }
 }
 
@@ -998,6 +1108,8 @@ export function resetProgress(): void {
     settings: { ...state.settings },
     achievements: { ...state.achievements },
     endingsSeen: [...state.endingsSeen],
+    // Сюжеты легендарных сотрудников — одноразовые: после сброса не повторяются
+    legendaryStories: { ...state.legendaryStories },
   }
   saveState()
   notify()
@@ -1116,8 +1228,8 @@ function collectOwnedStaff(): { drivers: string[]; pickers: string[] } {
 }
 
 /**
- * Выбирает сотрудников для переезда: сначала легендарные (стартовая лига 4+),
- * затем остальные — в пределах лимита.
+ * Выбирает сотрудников для переезда: все легендарные (стартовая лига 4+)
+ * переезжают без ограничений, остальные — в пределах лимита.
  */
 function pickCarriedStaff(ids: string[], limit: number): string[] {
   const legendary: string[] = []
@@ -1129,7 +1241,31 @@ function pickCarriedStaff(ids: string[], limit: number): string[] {
     else regular.push(id)
   }
 
-  return [...legendary, ...regular].slice(0, limit)
+  // Легендарные не входят в лимит: он ограничивает только обычных сотрудников
+  const regularLimit = Math.max(0, limit - legendary.length)
+  return [...legendary, ...regular.slice(0, regularLimit)]
+}
+
+/**
+ * Вся техника, которой владеет игрок: лежит в инвентаре или закреплена
+ * за сотрудником в любой из смен. При переезде она возвращается в инвентарь.
+ */
+function collectOwnedTechnique(): { reachTrucks: string[]; orderPickers: string[] } {
+  const reachTrucks = new Set<string>(state.inventory.equipment.reachTrucks)
+  const orderPickers = new Set<string>(state.inventory.equipment.orderPickers)
+
+  for (const key of SHIFT_KEYS) {
+    const personnel = state.shifts[key].personnel
+    for (const member of [...personnel.reachTruckDrivers, ...personnel.pickers]) {
+      if (typeof member === 'string') continue
+      const technique = member.slots.technique
+      if (!technique) continue
+      if (technique.startsWith('orderpicker_')) orderPickers.add(technique)
+      else if (technique.startsWith('reachtruck_eq_')) reachTrucks.add(technique)
+    }
+  }
+
+  return { reachTrucks: [...reachTrucks], orderPickers: [...orderPickers] }
 }
 
 /**
@@ -1165,12 +1301,14 @@ function createEmptyShift(masterId: string, isActive: boolean, cost: number): Sh
  * Переезд на новый склад после концовки.
  * Сбрасываются деньги, опыт, отделы, смены и прокачка, но сохраняются:
  * настройки, ачивки, открытые концовки, прогресс И.О. и множитель опыта.
- * Часть лояльного персонала (приоритет — легендарные) и всё снаряжение
- * переезжают в инвентарь, первая смена сразу открыта.
+ * Все легендарные сотрудники переезжают обязательно, остальные — в пределах лимита.
+ * Вся техника и снаряжение (из инвентаря и со смен) переезжают в инвентарь,
+ * первая смена сразу открыта.
  */
 export function beginNewWarehouse(): void {
   const carried = collectOwnedStaff()
   const rigging = collectOwnedRigging()
+  const technique = collectOwnedTechnique()
   const xpMultiplier = Math.round((state.xpMultiplier || 1) * NEW_WAREHOUSE_XP_BONUS * 100) / 100
 
   state = {
@@ -1193,7 +1331,7 @@ export function beginNewWarehouse(): void {
         reachTruckDrivers: pickCarriedStaff(carried.drivers, CARRIED_DRIVERS_LIMIT),
         pickers: pickCarriedStaff(carried.pickers, CARRIED_PICKERS_LIMIT),
       },
-      equipment: { reachTrucks: [], orderPickers: [] },
+      equipment: { reachTrucks: technique.reachTrucks, orderPickers: technique.orderPickers },
       rigging,
       tokens: [...(state.inventory.tokens ?? [])],
     },
@@ -1210,6 +1348,8 @@ export function beginNewWarehouse(): void {
     firstShiftOfferSeen: true,
     firstStaffHintSeen: true,
     firstShiftAssignSeen: true,
+    // Сюжеты легендарных сотрудников — одноразовые: на новом складе не повторяются
+    legendaryStories: { ...state.legendaryStories },
   }
 
   // Проверяем ачивки сразу: переезд на новый склад может открыть «Феникса»

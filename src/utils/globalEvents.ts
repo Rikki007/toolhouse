@@ -6,6 +6,7 @@ import { getAllStaffIds, getStaffCategory } from '../state/inventoryStore.ts'
 import { getStaffById } from './itemLookup.ts'
 import { roundToCents } from './passiveIncome.ts'
 import { formatMoney } from './format.ts'
+import { hasOpenModal } from './modalFactory.ts'
 
 /** Минимальная пауза между событиями — 2 минуты */
 const EVENT_MIN_INTERVAL = 5 * 60 * 1000
@@ -47,14 +48,6 @@ function getRandomEventDelay(): number {
 
 /** Текущая пауза до следующего события. Пересчитывается после каждого события */
 let nextEventDelay = getRandomEventDelay()
-
-/** Открыта ли сейчас какая-нибудь модалка — чтобы не накладывать окно события поверх */
-function hasOpenModal(container: HTMLElement): boolean {
-  return Array.from(container.children).some((child) => {
-    const className = (child as HTMLElement).className
-    return typeof className === 'string' && className.includes('overlay')
-  })
-}
 
 /**
  * Подставляется, когда подходящих сотрудников нет ни в инвентаре, ни в сменах.

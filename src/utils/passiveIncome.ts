@@ -1,9 +1,10 @@
 import { skills } from '../data/skills.ts'
 import { MASTER_UPGRADE_LEVELS } from '../data/masterUpgrades.ts'
 import type { SkillId, SkillLevel, SkillPath, SkillBranchChoices, BranchChoiceKey } from '../types/skills.ts'
-import type { Shift, ShiftStaff, ShiftsState, StaffUpgrades, MasterUpgrades } from '../types/index.ts'
+import type { Shift, ShiftStaff, ShiftsState, StaffUpgrades, MasterUpgrades, StaffDebuffs } from '../types/index.ts'
 import { getStaffById, getRiggingById, getEquipmentById } from './itemLookup.ts'
 import { getStaffSpeed } from './staffUpgrades.ts'
+import { getStaffPerformanceFactor } from './staffDebuffs.ts'
 import { LEGENDARY_FULL_SET_BONUS, isFullLegendarySetWorn } from './legendarySets.ts'
 import { formatMoney } from './format.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
@@ -54,6 +55,8 @@ export interface IncomeSources {
   shifts: ShiftsState
   staffUpgrades: StaffUpgrades
   masterUpgrades: MasterUpgrades
+  /** Временные падения производительности (сюжеты легендарных сотрудников) */
+  staffDebuffs: StaffDebuffs
   /** Суммарный заработок — из него вычисляется уровень игрока (влияет на число слотов в смене) */
   xpMoney: number
 }
@@ -65,6 +68,7 @@ export interface IncomeStateSlice {
   shifts: ShiftsState
   staffUpgrades: StaffUpgrades
   masterUpgrades: MasterUpgrades
+  staffDebuffs: StaffDebuffs
   xpMoney: number
 }
 
@@ -76,6 +80,7 @@ export function getIncomeSources(state: IncomeStateSlice): IncomeSources {
     shifts: state.shifts,
     staffUpgrades: state.staffUpgrades,
     masterUpgrades: state.masterUpgrades,
+    staffDebuffs: state.staffDebuffs,
     xpMoney: state.xpMoney,
   }
 }
@@ -90,8 +95,13 @@ export function roundToCents(value: number): number {
  * × факторы надетого снаряжения × множитель закреплённой техники.
  * Снаряжение без слота (null) на KPI не влияет.
  * Легендарный сотрудник в полном персонажном комплекте получает бонус ×1.1.
+ * Временные падения производительности (сюжетные события) множат итог на свой фактор.
  */
-export function calculateStaffKpi(staff: ShiftStaff, upgrades?: StaffUpgrades): number {
+export function calculateStaffKpi(
+  staff: ShiftStaff,
+  upgrades?: StaffUpgrades,
+  debuffs?: StaffDebuffs,
+): number {
   const staffData = getStaffById(staff.id)
   if (!staffData) return 0
 
@@ -103,7 +113,7 @@ export function calculateStaffKpi(staff: ShiftStaff, upgrades?: StaffUpgrades): 
 
   if (isFullLegendarySetWorn(staff)) kpi *= LEGENDARY_FULL_SET_BONUS
 
-  return kpi * getTechniqueMultiplier(staff.slots.technique)
+  return kpi * getTechniqueMultiplier(staff.slots.technique) * getStaffPerformanceFactor(debuffs, staff.id)
 }
 
 /**
@@ -130,12 +140,13 @@ export function calculateSingleShiftIncome(
   upgrades?: StaffUpgrades,
   masterUpgrades?: MasterUpgrades,
   playerLevel?: number,
+  debuffs?: StaffDebuffs,
 ): number {
   const level = playerLevel ?? levelFromXp(0)
   let shiftIncome = 0
 
   for (const staff of [...shift.personnel.reachTruckDrivers, ...shift.personnel.pickers]) {
-    shiftIncome += calculateStaffKpi(staff, upgrades)
+    shiftIncome += calculateStaffKpi(staff, upgrades, debuffs)
   }
 
   // Бонус за полную укомплектованность смены
@@ -164,6 +175,7 @@ export function calculateShiftIncomes(
   upgrades?: StaffUpgrades,
   masterUpgrades?: MasterUpgrades,
   playerLevel?: number,
+  debuffs?: StaffDebuffs,
 ): ShiftIncomeEntry[] {
   const level = playerLevel ?? levelFromXp(0)
   const shiftsMultiplier = calculateShiftsMultiplier(shifts)
@@ -173,7 +185,7 @@ export function calculateShiftIncomes(
   for (const [key, shift] of Object.entries(shifts) as Array<[keyof ShiftsState, Shift]>) {
     if (!shift.isActive) continue
     const shiftId = shiftIds[key]
-    const income = calculateSingleShiftIncome(shift, shiftId, upgrades, masterUpgrades, level)
+    const income = calculateSingleShiftIncome(shift, shiftId, upgrades, masterUpgrades, level, debuffs)
     result.push({ shiftId, income: income * shiftsMultiplier })
   }
 
@@ -192,6 +204,7 @@ export function calculateShiftStaffIncome(
   upgrades?: StaffUpgrades,
   masterUpgrades?: MasterUpgrades,
   playerLevel?: number,
+  debuffs?: StaffDebuffs,
 ): number {
   let income = 0
   const level = playerLevel ?? levelFromXp(0)
@@ -200,7 +213,7 @@ export function calculateShiftStaffIncome(
 
   for (const [key, shift] of Object.entries(shifts) as Array<[keyof ShiftsState, Shift]>) {
     if (!shift.isActive) continue
-    income += calculateSingleShiftIncome(shift, shiftIds[key], upgrades, masterUpgrades, level)
+    income += calculateSingleShiftIncome(shift, shiftIds[key], upgrades, masterUpgrades, level, debuffs)
   }
 
   return income
@@ -268,6 +281,7 @@ export function calculatePassiveIncome(sources: IncomeSources): number {
     sources.staffUpgrades,
     sources.masterUpgrades,
     playerLevel,
+    sources.staffDebuffs,
   )
   const shiftsMultiplier = calculateShiftsMultiplier(sources.shifts)
 
@@ -299,6 +313,7 @@ export function calculatePassiveIncomePreview(
     sources.staffUpgrades,
     sources.masterUpgrades,
     playerLevel,
+    sources.staffDebuffs,
   )
   const shiftsMultiplier = calculateShiftsMultiplier(sources.shifts)
 

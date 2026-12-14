@@ -27,6 +27,8 @@ import { startShiftExpansionObserver } from '../components/shiftExpansionModal.t
 import { startFirstShiftOfferObserver } from '../components/firstShiftOfferModal.ts'
 import { startFirstStaffHintObserver } from '../components/firstStaffHintModal.ts'
 import { startFirstShiftAssignObserver } from '../components/firstShiftAssignModal.ts'
+import { startLegendaryStoryObserver } from '../components/legendaryStoryModal.ts'
+import { startActingContractObserver } from '../components/actingContractModal.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 
@@ -144,6 +146,12 @@ export async function renderGameScreen(
   const stopFirstStaffHint = startFirstStaffHintObserver(container)
   const stopFirstShiftAssign = startFirstShiftAssignObserver(container)
 
+  // Сюжеты легендарных сотрудников: окна И.О. по времени (история Раста Коула)
+  const stopLegendaryStory = startLegendaryStoryObserver(container)
+
+  // Опасные контракты И.О.: предложение при входе и раз в 10 минут, итог через 5 минут
+  const stopActingContract = startActingContractObserver({ container, moneyEl })
+
   // Начисляем оффлайн-доход сразу и сообщаем о нём новостью.
   // Вызываем всегда: начисление сдвигает время последнего сохранения,
   // иначе оффлайн копился бы повторно при нулевом доходе.
@@ -185,6 +193,8 @@ export async function renderGameScreen(
     stopFirstShiftOffer()
     stopFirstStaffHint()
     stopFirstShiftAssign()
+    stopLegendaryStory()
+    stopActingContract()
     stopLevelRewards()
     bottomBar.cleanup()
     stopPassiveIncomeTracking()

@@ -58,7 +58,8 @@ export function getAssemblerSlots(shiftId: number): PersonnelSlot[] {
  * который сравнивается при выборе снаряжения.
  */
 function createStaffIncomeBlock(shiftStaff: ShiftStaff): HTMLElement {
-  const income = calculateStaffKpi(shiftStaff, getState().staffUpgrades)
+  const state = getState()
+  const income = calculateStaffKpi(shiftStaff, state.staffUpgrades, state.staffDebuffs)
 
   const block = document.createElement('div')
   block.className = 'staff-detail-income'
@@ -349,15 +350,17 @@ function getEquipmentKpiDeltaPercent(
 ): number | null {
   if (!shiftStaff) return null
 
-  const upgrades = getState().staffUpgrades
-  const baseKpi = calculateStaffKpi(shiftStaff, upgrades)
+  const state = getState()
+  const upgrades = state.staffUpgrades
+  const debuffs = state.staffDebuffs
+  const baseKpi = calculateStaffKpi(shiftStaff, upgrades, debuffs)
   if (baseKpi <= 0) return null
 
   const nextStaff: ShiftStaff = {
     ...shiftStaff,
     slots: { ...shiftStaff.slots, [equipmentSlot]: riggingId },
   }
-  const nextKpi = calculateStaffKpi(nextStaff, upgrades)
+  const nextKpi = calculateStaffKpi(nextStaff, upgrades, debuffs)
 
   return ((nextKpi - baseKpi) / baseKpi) * 100
 }
@@ -399,8 +402,9 @@ function getTechniqueDeltaPercent(
 ): number | null {
   if (!shiftStaff) return null
 
-  const upgrades = getState().staffUpgrades
-  const baseIncome = calculateStaffKpi(shiftStaff, upgrades)
+  const state = getState()
+  const upgrades = state.staffUpgrades
+  const baseIncome = calculateStaffKpi(shiftStaff, upgrades, state.staffDebuffs)
   if (baseIncome <= 0) return null
 
   const currentMultiplier = getTechniqueMultiplier(shiftStaff.slots.technique)
@@ -1083,7 +1087,7 @@ export function updateStaffDetailUI(
   // Доходность: KPI зависит от скорости, которая только что выросла
   const incomeEl = modal.querySelector('.staff-detail-income-value') as HTMLElement | null
   if (incomeEl) {
-    const income = calculateStaffKpi(shiftStaff, state.staffUpgrades)
+    const income = calculateStaffKpi(shiftStaff, state.staffUpgrades, state.staffDebuffs)
     incomeEl.textContent = `${formatPassiveIncome(income)}/сек`
   }
 

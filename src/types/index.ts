@@ -18,10 +18,25 @@ export type { ShiftConfig, Shift, ShiftsState, PersonnelSlot, ShiftMaster } from
 export type { GlobalEvents, LocaleEvents } from './events.ts'
 export type { NewsItem, NewsKind } from './news.ts'
 export type { StaffUpgrades, StaffTier, StaffTierProgress } from './staffUpgrades.ts'
+export type { StaffDebuff, StaffDebuffs } from './staffDebuffs.ts'
+export type {
+  LegendaryStoryStage,
+  LegendaryStoryChoice,
+  LegendaryStoryState,
+  LegendaryStories,
+  LegendaryStoryDef,
+  LegendaryStoryLines,
+  LegendaryStoryNews,
+} from './legendaryStory.ts'
 export type { MasterUpgrades } from './masterUpgrades.ts'
 export type { AchievementId, AchievementStatus, AchievementsState } from './achievements.ts'
 export { MAX_MASTER_UPGRADES } from './masterUpgrades.ts'
 export type { TokenId, TokenConfig } from './tokens.ts'
+export type {
+  ActingContractStage,
+  ActingContractState,
+  ActingContractEvent,
+} from './actingContract.ts'
 export type { PlayerStats } from './stats.ts'
 export type {
   ActingBranchId,
