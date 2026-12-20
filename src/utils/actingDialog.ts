@@ -19,6 +19,10 @@ export interface ActingDialogOptions {
   onSecondary?: () => void
   /** Колбэк после закрытия окна */
   onClose?: () => void
+  /** Отложить показ до конца ускорения склада (для окон-оповещений от событий) */
+  deferDuringBoost?: boolean
+  /** Вызывается в момент реального показа окна (после возможной задержки) */
+  onOpen?: () => void
 }
 
 /**
@@ -30,8 +34,6 @@ export function showActingDialog(
   container: HTMLElement,
   options: ActingDialogOptions
 ): ModalHandle {
-  playSound('message')
-
   const {
     lines,
     nextLabel = 'Далее',
@@ -40,6 +42,8 @@ export function showActingDialog(
     secondaryLabel,
     onSecondary,
     onClose,
+    deferDuringBoost = false,
+    onOpen,
   } = options
   const lastIndex = lines.length - 1
 
@@ -47,7 +51,10 @@ export function showActingDialog(
     overlayClass: 'intro-overlay',
     closeOnOverlayClick: false,
     onClose,
+    deferDuringBoost,
+    openSound: 'message',
     renderContent: (close) => {
+      onOpen?.()
       let index = 0
 
       const modal = document.createElement('div')

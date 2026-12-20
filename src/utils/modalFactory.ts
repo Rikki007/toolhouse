@@ -1,6 +1,8 @@
 import { playSound } from '../state/audioManager.ts'
+import { getState } from '../state/state.ts'
 import { createCreditIcon } from './creditIcon.ts'
 import { formatMoney } from './format.ts'
+import { isBoostActive } from './warehouseBoost.ts'
 
 /**
  * Результат создания модального окна
@@ -24,6 +26,95 @@ export interface ModalOptions {
   onClose?: () => void
   /** Закрытие по клику на оверлей (по умолчанию true) */
   closeOnOverlayClick?: boolean
+  /**
+   * Отложить показ до конца ускорения склада.
+   * Нужно окнам-оповещениям от событий (награды, разблокировки, сюжеты И.О.):
+   * во время буста игрок активно кликает, поэтому окна не должны перекрывать экран.
+   * Окна, которые игрок открывает сам (магазин, смены, новости), опцию не передают.
+   */
+  deferDuringBoost?: boolean
+  /** Звук, который играет в момент реального открытия окна (вместе с отложенным показом) */
+  openSound?: string
+}
+
+/**
+ * Отложенное окно: ждёт конца ускорения и пока на экране нет других окон.
+ */
+interface DeferredModal {
+  /** Контейнер, в котором откроется оверлей */
+  container: HTMLElement
+  /** Собирает и показывает окно */
+  open: () => void
+}
+
+/** Очередь отложенных окон: показываются по одному, в порядке постановки */
+const deferredQueue: DeferredModal[] = []
+
+/** Таймер проверки конца ускорения */
+let deferredFlushTimer: number | null = null
+
+/**
+ * Проверяет очередь отложенных окон: показывает следующее, когда буст закончился
+ * и в контейнере нет открытых окон. Пока открыто окно, вызванное игроком,
+ * оповещение ждёт его закрытия.
+ */
+export function flushDeferredQueue(): void {
+  if (deferredQueue.length === 0) return
+
+  const next = deferredQueue[0]
+
+  // Экран ускорения больше нет — окно не показываем
+  if (!next.container.isConnected) {
+    deferredQueue.shift()
+    flushDeferredQueue()
+    return
+  }
+
+  // Буст снова активен (жетон продлил действие) — переносим проверку
+  if (isBoostActive(getState())) {
+    scheduleDeferredFlush()
+    return
+  }
+
+  // Игрок что-то открыл сам — не мешаем ему
+  if (hasOpenModal(next.container)) return
+
+  deferredQueue.shift()
+  next.open()
+}
+
+/** Ставит проверку конца ускорения: показываем отложенные окна сразу после буста */
+function scheduleDeferredFlush(): void {
+  if (deferredQueue.length === 0) return
+
+  const remaining = getState().boostActiveUntil - Date.now()
+  const delay = Math.max(0, remaining) + 50
+
+  // Один таймер на очередь: повторная постановка ничего не ломает
+  if (deferredFlushTimer !== null) {
+    window.clearTimeout(deferredFlushTimer)
+  }
+  deferredFlushTimer = window.setTimeout(() => {
+    deferredFlushTimer = null
+    flushDeferredQueue()
+  }, delay)
+}
+
+/**
+ * Снимает с очереди окна контейнера: вызывается при уходе с игрового экрана,
+ * чтобы оповещения не открылись на чужом экране.
+ */
+export function cancelDeferredModals(container: HTMLElement): void {
+  for (let i = deferredQueue.length - 1; i >= 0; i--) {
+    if (deferredQueue[i].container === container) {
+      deferredQueue.splice(i, 1)
+    }
+  }
+
+  if (deferredQueue.length === 0 && deferredFlushTimer !== null) {
+    window.clearTimeout(deferredFlushTimer)
+    deferredFlushTimer = null
+  }
 }
 
 /**
@@ -39,32 +130,69 @@ export function createModal(
     renderContent,
     onClose,
     closeOnOverlayClick = true,
+    deferDuringBoost = false,
+    openSound,
   } = options
 
   const overlay = document.createElement('div')
   overlay.className = overlayClass
 
-  const modal = renderContent(() => close())
-  overlay.appendChild(modal)
-  container.appendChild(overlay)
+  let mounted = false
+  let cancelled = false
+  let modalEl: HTMLElement | null = null
 
-  // Закрытие по клику на оверлей
-  if (closeOnOverlayClick) {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        close()
-      }
-    })
+  /** Собирает содержимое и добавляет оверлей в DOM */
+  function open(): void {
+    if (mounted || cancelled) return
+    mounted = true
+
+    if (openSound) playSound(openSound)
+
+    modalEl = renderContent(() => close())
+    overlay.appendChild(modalEl)
+    container.appendChild(overlay)
+
+    // Закрытие по клику на оверлей
+    if (closeOnOverlayClick) {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          close()
+        }
+      })
+    }
   }
 
   function close(): void {
+    // Отложенное окно ещё не показано — просто снимаем его с очереди
+    if (!mounted) {
+      cancelled = true
+      const index = deferredQueue.findIndex((item) => item.open === open)
+      if (index !== -1) deferredQueue.splice(index, 1)
+      if (deferredQueue.length === 0 && deferredFlushTimer !== null) {
+        window.clearTimeout(deferredFlushTimer)
+        deferredFlushTimer = null
+      }
+      return
+    }
+
     // модалка может вернуть cleanup-функцию (отписка от стейта и т.п.)
-    const cleanup = (modal as HTMLElement & { cleanup?: () => void }).cleanup
+    const cleanup = (modalEl as (HTMLElement & { cleanup?: () => void }) | null)?.cleanup
     cleanup?.()
     overlay.remove()
     onClose?.()
+
+    // Освободилось место — можно показывать следующее отложенное окно
+    flushDeferredQueue()
   }
 
+  // Во время ускорения оповещение-окно не показываем: игрок активно кликает
+  if (deferDuringBoost && isBoostActive(getState())) {
+    deferredQueue.push({ container, open })
+    scheduleDeferredFlush()
+    return { close, overlay }
+  }
+
+  open()
   return { close, overlay }
 }
 

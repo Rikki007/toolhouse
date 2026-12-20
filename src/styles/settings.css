@@ -106,6 +106,7 @@
 
 .settings-save-actions {
   display: flex;
+  flex-direction: column;
   flex-wrap: wrap;
   gap: 10px;
 }
@@ -134,6 +135,20 @@
 .settings-save-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Опасное действие: удаление сейва */
+.settings-save-button-danger {
+  color: #ff4444;
+  border-color: rgba(255, 68, 68, 0.4);
+}
+
+@media (hover: hover) {
+  .settings-save-button-danger:hover {
+    border-color: #ff4444;
+    background: rgba(255, 68, 68, 0.15);
+    color: #ff4444;
+  }
 }
 
 .settings-save-status {

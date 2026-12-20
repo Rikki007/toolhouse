@@ -44,12 +44,12 @@ function openStorySearchModal(
   const required = Math.min(def.teamSize, staffIds.length)
   const selected = new Set<string>()
 
-  playSound('message')
-
   createModal(container, {
     overlayClass: 'legendary-search-overlay',
     closeOnOverlayClick: false,
     onClose: onClosed,
+    deferDuringBoost: true,
+    openSound: 'message',
     renderContent: (close) => {
       const modal = document.createElement('div')
       modal.className = 'legendary-search-modal'
@@ -180,6 +180,7 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
             close()
           },
           onClose: close,
+          deferDuringBoost: true,
         })
         return
 
@@ -199,6 +200,7 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
             close()
           },
           onClose: close,
+          deferDuringBoost: true,
         })
         return
       }
@@ -217,6 +219,7 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
             close()
           },
           onClose: close,
+          deferDuringBoost: true,
         })
         return
 
@@ -232,6 +235,7 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
             close()
           },
           onClose: close,
+          deferDuringBoost: true,
         })
         return
 
@@ -244,6 +248,7 @@ export function startLegendaryStoryObserver(container: HTMLElement): () => void 
             close()
           },
           onClose: close,
+          deferDuringBoost: true,
         })
         return
 

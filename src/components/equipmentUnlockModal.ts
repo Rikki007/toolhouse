@@ -91,6 +91,8 @@ function showCombinedUnlockModal(
     overlayClass: 'equipment-unlock-modal-overlay',
     closeOnOverlayClick: false,
     onClose: onClosed,
+    deferDuringBoost: true,
+    openSound: 'levelUp',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
       modal.className = 'equipment-unlock-modal'
@@ -160,6 +162,4 @@ function showCombinedUnlockModal(
       return modal
     },
   })
-
-  playSound('levelUp')
 }

@@ -66,6 +66,8 @@ function showTierUnlockModal(
     overlayClass: 'tier-unlock-modal-overlay',
     closeOnOverlayClick: false,
     onClose: onClosed,
+    deferDuringBoost: true,
+    openSound: 'levelUp',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
       modal.className = 'tier-unlock-modal'
@@ -104,6 +106,4 @@ function showTierUnlockModal(
       return modal
     },
   })
-
-  playSound('levelUp')
 }

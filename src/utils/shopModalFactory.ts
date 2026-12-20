@@ -1,4 +1,4 @@
-import type { ModalHandle } from './modalFactory.ts'
+import { flushDeferredQueue, type ModalHandle } from './modalFactory.ts'
 
 let currentOverlay: HTMLElement | null = null
 
@@ -43,4 +43,6 @@ function closeShopOverlay(overlay: HTMLElement): void {
   if (currentOverlay === overlay) {
     currentOverlay = null
   }
+  // Магазин закрылся — возможно, пора показать отложенное оповещение
+  flushDeferredQueue()
 }

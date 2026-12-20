@@ -61,5 +61,6 @@ function showFirstShiftOfferModal(container: HTMLElement, onClosed: () => void):
       document.querySelector<HTMLElement>('.shifts-toolbar-btn')?.click()
     },
     onClose: onClosed,
+    deferDuringBoost: true,
   })
 }

@@ -32,6 +32,8 @@ export function showLevelRewardModal(
   createModal(container, {
     overlayClass: 'lootbox-modal-overlay',
     closeOnOverlayClick: false,
+    deferDuringBoost: true,
+    openSound: 'lootbox',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
       modal.className = 'lootbox-modal'
@@ -152,8 +154,6 @@ export function showLevelRewardModal(
       return modal
     },
   })
-
-  playSound('lootbox')
 }
 
 /**

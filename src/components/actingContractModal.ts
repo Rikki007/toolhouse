@@ -5,6 +5,7 @@ import { hasOpenModal } from '../utils/modalFactory.ts'
 import { formatMoney } from '../utils/format.ts'
 import { getState } from '../state/state.ts'
 import {
+  ACTING_CONTRACT_MIN_LEVEL,
   acceptActingContract,
   declineActingContract,
   finishActingContract,
@@ -13,6 +14,7 @@ import {
   startActingContractSession,
   tryOfferActingContract,
 } from '../state/actingContractStore.ts'
+import { levelFromXp } from '../data/playerLevels.ts'
 
 /** Как часто наблюдатель проверяет, пора ли показать окно контракта */
 const OBSERVER_TICK = 1000
@@ -55,7 +57,7 @@ export function startActingContractObserver(deps: ActingContractDeps): () => voi
       lines: [
         {
           title: 'Есть одно дельце',
-          text: 'У меня для Вас предложение. Рискованное, но очень выгодное — как раз в Вашем стиле.',
+          text: 'У меня для Вас предложение. Рискованное, но очень выгодное.',
         },
         { title: event.title, text: event.offer },
         {
@@ -73,6 +75,7 @@ export function startActingContractObserver(deps: ActingContractDeps): () => voi
         release()
       },
       onClose: release,
+      deferDuringBoost: true,
     })
   }
 
@@ -98,6 +101,7 @@ export function startActingContractObserver(deps: ActingContractDeps): () => voi
         release()
       },
       onClose: release,
+      deferDuringBoost: true,
     })
   }
 
@@ -111,6 +115,8 @@ export function startActingContractObserver(deps: ActingContractDeps): () => voi
     }
 
     if (showing) return
+    // До 5-го уровня контракты не показываем
+    if (levelFromXp(getState().xpMoney) < ACTING_CONTRACT_MIN_LEVEL) return
     // Не накладываем окно контракта поверх магазина, инвентаря и других модалок
     if (hasOpenModal(container)) return
 

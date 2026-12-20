@@ -13,7 +13,7 @@ import { startWarehouseVehicles } from '../effects/warehouseVehicles.ts'
 /** Временно отключённая анимация движущейся техники на главном экране */
 const WAREHOUSE_VEHICLES_ENABLED = true
 import { createBackButton, createBackgroundContainer } from '../utils/domFactory.ts'
-import { createModal } from '../utils/modalFactory.ts'
+import { createModal, cancelDeferredModals } from '../utils/modalFactory.ts'
 import { getState, calculateOfflineIncome, applyOfflineIncome, addNewsItem, markPlayerLevelSeen, subscribe, startPassiveIncomeTracking, stopPassiveIncomeTracking } from '../state/state.ts'
 import { formatMoney } from '../utils/format.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
@@ -180,6 +180,8 @@ export async function renderGameScreen(
   container.appendChild(bottomBar.element)
 
   return () => {
+    // Отложенные оповещения не должны всплыть уже на другом экране
+    cancelDeferredModals(container)
     cleanupRacks()
     container.removeEventListener('click', onVehicleTrigger, true)
     vehicles?.cleanup()

@@ -25,11 +25,6 @@ export function startFirstStaffHintObserver(container: HTMLElement): () => void 
 
     showing = true
 
-    // Закрываем магазин до показа окна И.О., чтобы обучающий диалог не наслаивался.
-    // Магазин двухуровневый: сначала оверлей категории, затем окно магазина целиком.
-    closeCurrentOverlay()
-    closeTopModal(container)
-
     showActingDialog(container, {
       lines: FIRST_STAFF_LINES,
       finalLabel: FIRST_STAFF_OK_LABEL,
@@ -38,6 +33,13 @@ export function startFirstStaffHintObserver(container: HTMLElement): () => void 
       },
       onClose: () => {
         showing = false
+      },
+      deferDuringBoost: true,
+      onOpen: () => {
+        // Закрываем магазин до показа окна И.О., чтобы обучающий диалог не наслаивался.
+        // Магазин двухуровневый: сначала оверлей категории, затем окно магазина целиком.
+        closeCurrentOverlay()
+        closeTopModal(container)
       },
     })
   }

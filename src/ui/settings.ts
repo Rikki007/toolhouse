@@ -1,15 +1,15 @@
-import type { Theme } from '../types/index.ts'
-import { subscribe, serializeSave, getSaveFileName, importSaveFromJson } from '../state/state.ts'
-import { toggleSound, setTheme, getSettings } from '../state/settingsStore.ts'
+import { subscribe, serializeSave, getSaveFileName, importSaveFromJson, deleteSaveData } from '../state/state.ts'
+import { toggleSound, getSettings } from '../state/settingsStore.ts'
 import { playSound } from '../state/audioManager.ts'
-import { createBackButton, createToggleRow, createSelectRow, createDisclaimer } from '../utils/domFactory.ts'
+import { createBackButton, createToggleRow, createDisclaimer } from '../utils/domFactory.ts'
+import { showConfirmModal } from '../utils/modalFactory.ts'
 
 /**
- * Блок «Сохранение»: скачивание сейва в JSON-файл и загрузка из него.
- * Импорт заменяет прогресс, поэтому после успеха перезагружаем страницу —
+ * Блок «Сохранение»: скачивание сейва в JSON-файл, загрузка из него и удаление.
+ * Импорт и удаление меняют прогресс, поэтому после успеха перезагружаем страницу —
  * так все экраны и таймеры гарантированно пересоберутся с новыми данными.
  */
-function createSaveBlock(): HTMLDivElement {
+function createSaveBlock(container: HTMLElement): HTMLDivElement {
   const block = document.createElement('div')
   block.className = 'settings-save-block'
 
@@ -29,6 +29,11 @@ function createSaveBlock(): HTMLDivElement {
   uploadButton.type = 'button'
   uploadButton.className = 'settings-save-button'
   uploadButton.textContent = 'Загрузить сейв'
+
+  const deleteButton = document.createElement('button')
+  deleteButton.type = 'button'
+  deleteButton.className = 'settings-save-button settings-save-button-danger'
+  deleteButton.textContent = 'Удалить сейв'
 
   const fileInput = document.createElement('input')
   fileInput.type = 'file'
@@ -84,8 +89,23 @@ function createSaveBlock(): HTMLDivElement {
     }
   })
 
+  deleteButton.addEventListener('click', () => {
+    playSound('click')
+
+    showConfirmModal(
+      container,
+      'Удалить сейв? Весь прогресс игрока будет утерян безвозвратно.',
+      () => {
+        deleteSaveData()
+        status.textContent = 'Сейв удалён. Перезапуск…'
+        location.reload()
+      },
+    )
+  })
+
   actions.appendChild(downloadButton)
   actions.appendChild(uploadButton)
+  actions.appendChild(deleteButton)
   block.appendChild(title)
   block.appendChild(actions)
   block.appendChild(status)
@@ -105,7 +125,6 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
   card.className = 'settings-card'
 
   let soundRow: HTMLDivElement
-  let themeRow: HTMLDivElement
 
   function render() {
     const settings = getSettings()
@@ -122,24 +141,6 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
         label.textContent = `Звук: ${settings.sound ? 'Вкл' : 'Выкл'}`
       }
     }
-
-    if (!themeRow) {
-      themeRow = createSelectRow<Theme>(
-        'Тема',
-        [
-          { value: 'dark', label: 'Тёмная' },
-          { value: 'light', label: 'Светлая' },
-        ],
-        settings.theme,
-        async (value) => setTheme(value)
-      )
-      card.appendChild(themeRow)
-    } else {
-      const select = themeRow.querySelector('.settings-select') as HTMLSelectElement | null
-      if (select) {
-        select.value = settings.theme
-      }
-    }
   }
 
   section.appendChild(head)
@@ -149,7 +150,7 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
 
   render()
   // Блок сохранения не зависит от состояния игры — добавляем один раз
-  card.appendChild(createSaveBlock())
+  card.appendChild(createSaveBlock(container))
 
   const unsubscribe = subscribe(render)
 

@@ -10,6 +10,10 @@ import {
   ACTING_CONTRACT_SUCCESS_CHANCE,
 } from '../data/actingContracts.ts'
 import { roundToCents } from '../utils/passiveIncome.ts'
+import { levelFromXp } from '../data/playerLevels.ts'
+
+/** Уровень игрока, с которого И.О. начинает предлагать контракты */
+export const ACTING_CONTRACT_MIN_LEVEL = 5
 
 /** Текущее состояние контракта И.О. */
 export function getActingContract(): ActingContractState {
@@ -50,6 +54,10 @@ export function tryOfferActingContract(): boolean {
   const state = getState()
   const contract = state.actingContract
   if (contract.stage !== 'idle' || Date.now() < contract.nextAt) return false
+
+  // До 5-го уровня контракты не предлагаются: nextAt не сдвигаем,
+  // чтобы первое предложение появилось сразу после получения уровня
+  if (levelFromXp(state.xpMoney) < ACTING_CONTRACT_MIN_LEVEL) return false
 
   // Без денег доля от баланса ничего не принесёт — переносим попытку
   if (state.money <= 0) {

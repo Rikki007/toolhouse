@@ -33,6 +33,7 @@ export function startFirstShiftAssignObserver(container: HTMLElement): () => voi
       onClose: () => {
         showing = false
       },
+      deferDuringBoost: true,
     })
   }
 

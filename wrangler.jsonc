@@ -1,0 +1,9 @@
+{
+  // Конфиг для деплоя статики на Cloudflare Workers (Static Assets).
+  // name должен совпадать с Project name в Workers Builds.
+  "name": "toolhouse",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist"
+  }
+}

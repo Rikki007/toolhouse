@@ -66,6 +66,8 @@ function showShiftExpansionModal(
     overlayClass: 'shift-expansion-modal-overlay',
     closeOnOverlayClick: false,
     onClose: onClosed,
+    deferDuringBoost: true,
+    openSound: 'levelUp',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
       modal.className = 'shift-expansion-modal'
@@ -102,6 +104,4 @@ function showShiftExpansionModal(
       return modal
     },
   })
-
-  playSound('levelUp')
 }

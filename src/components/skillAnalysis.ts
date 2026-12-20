@@ -226,10 +226,10 @@ export function openEndingModal(container: HTMLElement): ModalHandle {
 
 /** Пояснение И.О. о том, что концовка открыта */
 function openEndingHintModal(container: HTMLElement): void {
-  playSound('message')
-
   createModal(container, {
     overlayClass: 'skill-analysis-overlay',
+    deferDuringBoost: true,
+    openSound: 'message',
     renderContent: (onClose) => {
       const modal = document.createElement('div')
       modal.className = 'skill-ending-hint-modal'
@@ -487,6 +487,7 @@ export function startSkillAnalysisWatcher(container: HTMLElement): () => void {
     currentHandle = createModal(container, {
       overlayClass: 'skill-analysis-overlay',
       closeOnOverlayClick: false,
+      deferDuringBoost: true,
       renderContent: (onClose) => renderSkillAnalysisModal(tier, onClose, { container }),
       onClose: () => {
         currentHandle = null

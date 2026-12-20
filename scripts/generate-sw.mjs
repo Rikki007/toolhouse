@@ -11,9 +11,9 @@ const TEMPLATE = 'scripts/sw.template.js'
 
 /** base из vite.config.ts, чтобы precache-пути не разъехались с реальной сборкой */
 function readBase() {
-  const config = fs.readFileSync('vite.config.ts', 'utf8')
-  const match = config.match(/base:\s*['"]([^'"]+)['"]/)
-  return match ? match[1] : '/'
+  // Должно совпадать с base в vite.config.ts
+  if (process.env.CF_PAGES || process.env.WORKERS_CI) return '/'
+  return '/toolhouse/'
 }
 
 function collectFiles(dir, result = []) {

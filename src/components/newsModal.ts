@@ -1,6 +1,7 @@
 import type { NewsItem } from '../types/index.ts'
 import { getState } from '../state/state.ts'
 import { formatMoney, pluralRu } from '../utils/format.ts'
+import { playSound } from '../state/audioManager.ts'
 import { mastersImages, pickerImages, richDriversImages } from '../assets/assetLoader.ts'
 import coinImage from '../assets/coin/1.png'
 
@@ -100,7 +101,10 @@ export function renderNewsModal(onClose: () => void): HTMLElement {
   closeBtn.type = 'button'
   closeBtn.className = 'modal-close-btn news-modal-close'
   closeBtn.innerHTML = '×'
-  closeBtn.addEventListener('click', onClose)
+  closeBtn.addEventListener('click', () => {
+    playSound('click')
+    onClose()
+  })
   header.appendChild(closeBtn)
 
   modal.appendChild(header)
