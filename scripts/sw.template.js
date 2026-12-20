@@ -35,10 +35,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
 
-  /* Роутинга нет: любая навигация — это index.html из кэша, сеть — запасной вариант */
+  /* Роутинга нет: любая навигация — это корень сайта (index.html) из кэша, сеть — запасной вариант */
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match(BASE + 'index.html').then((cached) => cached || fetch(request))
+      caches.match(BASE).then((cached) => unredirect(cached) || fetch(request))
     )
     return
   }
@@ -46,7 +46,17 @@ self.addEventListener('fetch', (event) => {
   /* Всё остальное уже в precache; сеть — на случай неполного кэша */
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then(
-      (cached) => cached || fetch(request)
+      (cached) => unredirect(cached) || fetch(request)
     )
   )
 })
+
+/* Ответ, полученный после редиректа, браузер не принимает на навигацию из SW — пересобираем как обычный */
+function unredirect(response) {
+  if (!response || !response.redirected) return response
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  })
+}

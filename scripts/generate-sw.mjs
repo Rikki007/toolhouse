@@ -32,16 +32,22 @@ const files = collectFiles(DIST)
   .filter((file) => path.basename(file) !== 'sw.js')
   .sort()
 
-const urls = files.map((file) => base + path.relative(DIST, file).split(path.sep).join('/'))
+const urls = files.map((file) => {
+  const rel = path.relative(DIST, file).split(path.sep).join('/')
+  // index.html кэшируем как корень сайта: Cloudflare Workers отвечает на /index.html
+  // редиректом 307 -> /, а ответ после редиректа браузер не отдаёт на навигацию из SW
+  return rel === 'index.html' ? base : base + rel
+})
 
-// Имя кэша зависит от содержимого сборки: при реальных изменениях меняется,
+const template = fs.readFileSync(TEMPLATE, 'utf8')
+
+// Имя кэша зависит от содержимого сборки и шаблона SW: при реальных изменениях меняется,
 // при повторной сборке без правок остаётся прежним и не заставляет качать 11 МБ заново
 const signature = files
   .map((file) => `${path.relative(DIST, file)}:${fs.statSync(file).size}`)
+  .concat(`template:${createHash('sha1').update(template).digest('hex')}`)
   .join('|')
 const cacheName = `toolhouse-${createHash('sha1').update(signature).digest('hex').slice(0, 12)}`
-
-const template = fs.readFileSync(TEMPLATE, 'utf8')
 const sw = template
   .replace('__CACHE_NAME__', cacheName)
   .replace('__BASE__', base)
