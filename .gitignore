@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Локальные ключи Supabase (в .env только публичные URL и anon/publishable ключ)
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -36,4 +36,5 @@ export const aboutRows: AboutRowOrIcons[] = [
       { href: 'https://chat.qwen.ai', icon: 'qwen', alt: 'Qwen' },
     ],
   },
+  { label: 'Благодарности', value: 'Nikolaychikov P., Ivanov A., Zhuk V.' },
 ]

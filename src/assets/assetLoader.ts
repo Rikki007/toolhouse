@@ -282,6 +282,10 @@ import deepSeekIcon from './links/deepSeek.png'
 import zAiIcon from './links/z-ai.png'
 import qwenIcon from './links/qwen.png'
 
+// Анимация синхронизации (облако + шестерня)
+import syncCloudIcon from './syncAnimation/cloud.png'
+import syncGearIcon from './syncAnimation/gear.png'
+
 
 // Импортируем все картинки навыков
 import accountingImg from './skills/departments/accounting.png'
@@ -454,6 +458,12 @@ export const linkIconImages: Record<string, string> = {
   'deepSeek': deepSeekIcon,
   'zAi': zAiIcon,
   'qwen': qwenIcon,
+}
+
+/** Картинки анимации синхронизации */
+export const syncAnimationImages: Record<string, string> = {
+  cloud: syncCloudIcon,
+  gear: syncGearIcon,
 }
 
 /** Картинки жетонов (ключ — TokenId) */

@@ -23,6 +23,15 @@ import { showPreloader, hidePreloader, PRELOADER_DISCLAIMER } from './components
 import { preloadImagesAll } from './utils/assetPreloader.ts'
 import { initAudioFromSettings } from './state/audioManager.ts'
 import { registerServiceWorker } from './utils/pwaRegister.ts'
+import { initSyncIndicator } from './components/syncIndicator.ts'
+import {
+  initCloudSync,
+  registerCloudSyncHooks,
+  startCloudSync,
+  pullSave,
+  pushSave,
+} from './utils/cloudSync.ts'
+import { applyRemoteState } from './state/state.ts'
 
 // Инициализация изображений техники
 initEquipmentImages()
@@ -35,6 +44,41 @@ initAudioFromSettings()
 
 // PWA: офлайн-режим и обновления — только в production, в dev SW ломает HMR
 if (import.meta.env.PROD) registerServiceWorker()
+
+// Индикатор синхронизации в правом верхнем углу (живёт на body, виден на всех экранах)
+initSyncIndicator()
+
+// ==================== ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ====================
+
+/**
+ * Инициализация облачного сейва (Supabase, анонимный вход).
+ * Не блокирует загрузку: игра стартует на localStorage, синк идёт в фоне.
+ * При старте: подтягиваем сейв из облака, если он свежее локального,
+ * и запускаем периодические выгрузки.
+ */
+async function initCloudSyncFlow(): Promise<void> {
+  registerCloudSyncHooks({
+    getSnapshot: getState,
+    onRemoteLoaded: applyRemoteState,
+  })
+
+  await initCloudSync()
+
+  // Автосинхронизация работает сразу и без действий игрока:
+  // подтягиваем облачный сейв, если он свежее локального, и запускаем
+  // периодические выгрузки (каждые 5 минут, online, скрытие вкладки).
+  const loaded = await pullSave()
+  if (loaded) {
+    // Облачный сейв свежее: перерисовываем текущий экран с новыми данными
+    if (document.querySelector('#app')?.classList.contains('game-screen')) {
+      await showGame()
+    }
+  }
+  startCloudSync()
+  void pushSave({ reason: 'start' })
+}
+
+void initCloudSyncFlow()
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 

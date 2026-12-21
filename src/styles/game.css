@@ -2456,3 +2456,57 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* ===== Индикатор синхронизации: правый верхний угол ===== */
+/*
+ * Как и баннер обновления, живёт на body поверх всех экранов:
+ * #app перерисовывается, а индикатор должен оставаться видимым.
+ * Облако статично сверху, шестерня под ним вращается.
+ */
+.sync-indicator {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right));
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 300;
+  width: 36px;
+  height: 34px;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+.sync-indicator.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sync-indicator-cloud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 36px;
+  height: auto;
+  display: block;
+}
+
+.sync-indicator-gear {
+  position: absolute;
+  left: 8px;
+  top: 16px;
+  z-index: 1;
+  width: 18px;
+  height: auto;
+  display: block;
+  transform-origin: center center;
+}
+
+.sync-indicator.active .sync-indicator-gear {
+  animation: sync-gear-spin 1.2s linear infinite;
+}
+
+@keyframes sync-gear-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

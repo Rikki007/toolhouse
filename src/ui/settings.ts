@@ -3,6 +3,14 @@ import { toggleSound, getSettings } from '../state/settingsStore.ts'
 import { playSound } from '../state/audioManager.ts'
 import { createBackButton, createToggleRow, createDisclaimer } from '../utils/domFactory.ts'
 import { showConfirmModal } from '../utils/modalFactory.ts'
+import {
+  isCloudSyncEnabled,
+  setCloudSyncEnabled,
+  subscribeCloudSync,
+  isCloudSyncAvailable,
+  pushSave,
+  type CloudSyncInfo,
+} from '../utils/cloudSync.ts'
 
 /**
  * Блок «Сохранение»: скачивание сейва в JSON-файл, загрузка из него и удаление.
@@ -151,9 +159,81 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
   render()
   // Блок сохранения не зависит от состояния игры — добавляем один раз
   card.appendChild(createSaveBlock(container))
+  // Блок синхронизации: тумблер и отметка о последней синхронизации
+  const cloudCleanup = createCloudSyncBlock(card)
 
   const unsubscribe = subscribe(render)
 
-  return { cleanup: unsubscribe }
+  return {
+    cleanup: () => {
+      unsubscribe()
+      cloudCleanup()
+    },
+  }
+}
+
+/**
+ * Блок «Синхронизация»: тумблер вкл/выкл и отметка о последней синхронизации.
+ * Процесс синхронизации показывает глобальный индикатор в правом верхнем углу.
+ */
+function createCloudSyncBlock(card: HTMLElement): () => void {
+  const block = document.createElement('div')
+  block.className = 'settings-save-block settings-cloud-block'
+
+  const status = document.createElement('span')
+  status.className = 'settings-save-status settings-cloud-status'
+  status.setAttribute('role', 'status')
+
+  const row = createToggleRow('Синхронизация', isCloudSyncEnabled(), async (enabled) => {
+    playSound('click')
+    setCloudSyncEnabled(enabled)
+    if (enabled) await pushSave({ reason: 'manual' })
+  })
+
+  block.appendChild(row)
+  block.appendChild(status)
+
+  // Если облако недоступно (нет ключей/сети) — объясняем
+  function renderStatus(info: CloudSyncInfo): void {
+    if (!isCloudSyncAvailable()) {
+      status.textContent = 'Облако недоступно: нет соединения'
+      return
+    }
+
+    switch (info.status) {
+      case 'disabled':
+        status.textContent = 'Синхронизация выключена'
+        break
+      case 'waiting':
+        status.textContent = 'Ожидание первой синхронизации…'
+        break
+      case 'syncing':
+        status.textContent = 'Синхронизация…'
+        break
+      case 'synced':
+        status.textContent = `Синхронизировано${info.lastPushAt ? ` · ${formatSyncTime(info.lastPushAt)}` : ''}`
+        break
+      case 'error':
+        status.textContent = 'Ошибка синхронизации — повторим автоматически'
+        break
+      case 'off':
+      default:
+        status.textContent = 'Синхронизация недоступна'
+        break
+    }
+  }
+
+  const unsubscribe = subscribeCloudSync(renderStatus)
+  card.appendChild(block)
+
+  return unsubscribe
+}
+
+/** Время последней синхронизации в человекочитаемом виде */
+function formatSyncTime(timestamp: number): string {
+  const date = new Date(timestamp)
+  const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  const today = new Date().toLocaleDateString('ru-RU')
+  return date.toLocaleDateString('ru-RU') === today ? time : `${time}, ${date.toLocaleDateString('ru-RU')}`
 }
 

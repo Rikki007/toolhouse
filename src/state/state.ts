@@ -1098,6 +1098,18 @@ export function getState(): AppState {
 }
 
 /**
+ * Заменяет состояние на загруженное из облака: те же миграции, что при обычной
+ * загрузке, но lastSaveTime сохраняется из сейва (по нему считаются оффлайн-доходы).
+ */
+export function applyRemoteState(remote: Partial<AppState>): void {
+  state = { ...normalizeState(remote), lastSaveTime: remote.lastSaveTime ?? Date.now() }
+  // Следующая запись пойдёт в слот после текущего — старые копии не затрём
+  nextSaveSlot = (nextSaveSlot + 1) % SAVE_SLOT_KEYS.length
+  saveState()
+  notify()
+}
+
+/**
  * Сброс прогресса игры («Начать заново» в финальном окне анализа).
  * Обнуляется всё: деньги, XP, уровни отделов, выборы веток, смены, инвентарь,
  * новости и лутбоксы. Сохраняются только ачивки и настройки интерфейса.
