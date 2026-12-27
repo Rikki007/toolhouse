@@ -5,7 +5,7 @@
  * после vite build; править вручную нужно только этот файл.
  */
 
-const CACHE_NAME = 'toolhouse-4ab8ab239039'
+const CACHE_NAME = 'toolhouse-6140a27f089d'
 const BASE = '/toolhouse/'
 const PRECACHE_URLS = [
   "/toolhouse/assets/Filter-Ds365rBH.js",
@@ -68,7 +68,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/braking-CqR0OLXc.mp3",
   "/toolhouse/assets/breakdownLog-B5b3nNAi.png",
   "/toolhouse/assets/briefings-BDWPOoRH.png",
-  "/toolhouse/assets/browserAll-CO4EzE6Z.js",
+  "/toolhouse/assets/browserAll-B-usZG62.js",
   "/toolhouse/assets/butcher-C4KwplzC.png",
   "/toolhouse/assets/butcherCloses-CSnSgRfO.png",
   "/toolhouse/assets/buy-BRJMLZbz.mp3",
@@ -186,8 +186,8 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/incidentConcealment-ojjrnKy6.png",
   "/toolhouse/assets/independentCollective-CInpScAL.png",
   "/toolhouse/assets/index-BbThZU-8.css",
-  "/toolhouse/assets/index-DlP1lWiU.js",
-  "/toolhouse/assets/init-BeOhqLEA.js",
+  "/toolhouse/assets/index-DODo6K--.js",
+  "/toolhouse/assets/init-Biya_L3b.js",
   "/toolhouse/assets/injuryLog-BnvXw-Nm.png",
   "/toolhouse/assets/investmentPortfolio-BO_lfzJ8.png",
   "/toolhouse/assets/isaacTed-BiYNzpLZ.png",
@@ -403,7 +403,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/walterWhite-BwxOUBRL.png",
   "/toolhouse/assets/walterWhiteCloses-DaGOihCv.png",
   "/toolhouse/assets/walterWhiteHelmet-_w8UFWFU.png",
-  "/toolhouse/assets/webworkerAll-BPtUYeiw.js",
+  "/toolhouse/assets/webworkerAll-CzyKOp0N.js",
   "/toolhouse/assets/witcher-KVKbj5Z8.png",
   "/toolhouse/assets/witcherCloses-BEHAsB5D.png",
   "/toolhouse/assets/witcherHelmet-CZcEB_Pp.png",
@@ -418,20 +418,27 @@ const PRECACHE_URLS = [
   "/toolhouse/pwaIcons/toolHouse512.png"
 ]
 
-/* Установка: скачиваем и кладём в кэш весь билд (первый визит = ~11 МБ) */
+/*
+ * Установка: скачиваем и кладём в кэш весь билд (первый визит = ~11 МБ).
+ * Сразу активируем новую версию: иначе Telegram WebView может остаться
+ * на старом закэшированном бандле и не увидеть обновление.
+ */
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
   )
 })
 
-/* Активация: удаляем кэши предыдущих версий */
+/* Активация: удаляем кэши предыдущих версий и берём открытые вкладки под контроль */
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys()
     await Promise.all(
       keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
     )
+    await self.clients.claim()
   })())
 })
 
@@ -440,15 +447,49 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting()
 })
 
+/* Сколько ждём свежий index.html из сети, прежде чем отдать кэш */
+const NAVIGATION_TIMEOUT_MS = 4000
+
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs)
+    fetch(request).then(
+      (response) => {
+        clearTimeout(timer)
+        resolve(response)
+      },
+      (error) => {
+        clearTimeout(timer)
+        reject(error)
+      }
+    )
+  })
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
 
-  /* Роутинга нет: любая навигация — это корень сайта (index.html) из кэша, сеть — запасной вариант */
+  /*
+   * Роутинга нет: любая навигация — это корень сайта (index.html).
+   * Сначала пробуем сеть (свежая сборка сразу после деплоя), кэш — запасной
+   * вариант офлайн. Иначе Telegram WebView мог неделями крутить старый бандл.
+   */
   if (request.mode === 'navigate') {
-    event.respondWith(
-      caches.match(BASE).then((cached) => unredirect(cached) || fetch(request))
-    )
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS)
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE_NAME)
+          cache.put(BASE, unredirect(fresh.clone()))
+          return unredirect(fresh)
+        }
+      } catch {
+        /* нет сети или таймаут — ниже отдадим кэш */
+      }
+      const cached = await caches.match(BASE)
+      return unredirect(cached) || fetch(request)
+    })())
     return
   }
 
