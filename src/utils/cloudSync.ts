@@ -11,7 +11,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { AppState } from '../state/state.ts'
-import { getTelegramInitData, isTelegramWebApp } from './telegramWebApp.ts'
+import { getTelegramInitData, getTelegramStartParam, isTelegramWebApp } from './telegramWebApp.ts'
 
 /** Ключ localStorage с включённостью облачной синхронизации */
 const ENABLED_KEY = 'toolhouse_cloud_sync_enabled'
@@ -158,7 +158,7 @@ export async function initCloudSync(): Promise<void> {
     if (syncEnabled && isTelegramWebApp()) {
       const initData = getTelegramInitData()
       if (initData) {
-        const auth = await requestTelegramAuth(initData)
+        const auth = await requestTelegramAuth(initData, getTelegramStartParam())
         if (auth?.linked && auth.user_id && auth.token_hash && auth.verification_type) {
           const previousUserId = user?.id ?? null
           if (previousUserId !== auth.user_id) {
@@ -208,7 +208,7 @@ export async function initCloudSync(): Promise<void> {
 }
 
 /** Вызов Edge Function telegram-auth */
-async function requestTelegramAuth(initData: string): Promise<TelegramAuthResponse | null> {
+async function requestTelegramAuth(initData: string, startParam = ''): Promise<TelegramAuthResponse | null> {
   if (!url || !anonKey) return null
   try {
     const response = await fetch(`${url}/functions/v1/telegram-auth`, {
@@ -218,7 +218,7 @@ async function requestTelegramAuth(initData: string): Promise<TelegramAuthRespon
         apikey: anonKey,
         Authorization: `Bearer ${anonKey}`,
       },
-      body: JSON.stringify({ action: 'telegram-auth', initData }),
+      body: JSON.stringify({ action: 'telegram-auth', initData, startParam }),
     })
     const data = (await response.json().catch(() => null)) as TelegramAuthResponse | null
     if (!response.ok) {

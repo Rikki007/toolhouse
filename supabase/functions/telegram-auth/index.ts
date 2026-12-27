@@ -280,9 +280,12 @@ async function handleTelegramAuth(
   const telegramId = typeof telegramUser?.id === 'number' ? telegramUser.id : null
   if (telegramId === null) return json({ error: 'invalid_init_data' }, 400)
 
-  // Привязка по start_param из deep link (одноразовый токен из браузера)
+  // Привязка по start_param из deep link (одноразовый токен из браузера).
+  // В части клиентов Telegram start_param приходит только в initDataUnsafe,
+  // поэтому клиент может передать его отдельным полем startParam.
   let linkError: ConsumeResult | null = null
-  const startParam = parsed.start_param ?? ''
+  const rawStartParam = parsed.start_param || (typeof body.startParam === 'string' ? body.startParam : '')
+  const startParam = /^[A-Za-z0-9_-]{16,64}$/.test(rawStartParam) ? rawStartParam : ''
   if (startParam) {
     const result = await consumeLinkToken(admin, telegramId, startParam)
     if (result.error) linkError = result

@@ -13,6 +13,7 @@ alter table telegram_links enable row level security;
 revoke all on table telegram_links from anon;
 revoke insert, update, delete on table telegram_links from authenticated;
 grant select on table telegram_links to authenticated;
+grant all on table telegram_links to service_role;
 
 create policy "own telegram link select" on telegram_links
   for select using (auth.uid() = user_id);
@@ -32,6 +33,7 @@ create index if not exists telegram_link_tokens_user_idx on telegram_link_tokens
 alter table telegram_link_tokens enable row level security;
 -- Политик нет: таблица доступна только service_role (Edge Function telegram-auth).
 revoke all on table telegram_link_tokens from anon, authenticated;
+grant all on table telegram_link_tokens to service_role;
 
 -- Резервные копии сейвов, проигравших при конфликте браузер <-> Telegram.
 create table if not exists save_backups (
@@ -49,6 +51,7 @@ alter table save_backups enable row level security;
 revoke all on table save_backups from anon;
 revoke update, delete on table save_backups from authenticated;
 grant select, insert on table save_backups to authenticated;
+grant all on table save_backups to service_role;
 
 create policy "own backup select" on save_backups
   for select using (auth.uid() = user_id);
