@@ -60,6 +60,8 @@ interface TelegramAuthResponse {
   verification_type?: string
   token?: string
   error?: string
+  /** Временная диагностика ошибки проверки initData */
+  debug?: Record<string, unknown>
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -164,7 +166,11 @@ export async function initCloudSync(): Promise<void> {
         `tg: initData=${initData.length} start=${startParam ? startParam.slice(0, 8) + '…' : 'нет'}`
       if (initData) {
         const auth = await requestTelegramAuth(initData, startParam)
-        telegramAuthDebug += ` auth=${auth ? JSON.stringify(auth).slice(0, 120) : 'null'}`
+        if (auth?.error) {
+          telegramAuthDebug += ` err=${auth.error} ${JSON.stringify(auth.debug ?? {})}`
+        } else {
+          telegramAuthDebug += ` auth=${auth ? JSON.stringify(auth) : 'null'}`
+        }
         if (auth?.linked && auth.user_id && auth.token_hash && auth.verification_type) {
           const previousUserId = user?.id ?? null
           if (previousUserId !== auth.user_id) {

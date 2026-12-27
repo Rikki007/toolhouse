@@ -71,6 +71,8 @@ function randomToken(): string {
 interface InitDataResult {
   params?: Record<string, string>
   error?: string
+  /** Диагностика при ошибке проверки (не секретные данные) */
+  debug?: Record<string, unknown>
 }
 
 /** Разбор initData с сохранением «+» как плюса (Telegram кодирует пробелы и так, и как %20) */
@@ -109,29 +111,66 @@ async function verifyInitData(
     if (key !== 'hash') standard[key] = value
   }
   const raw = parseRawInitData(initData)
-  const variants: Record<string, string>[] = [standard]
+  const baseVariants: Record<string, string>[] = [standard]
   if (raw && raw.hash !== undefined) {
     const rawWithoutHash: Record<string, string> = {}
     for (const [key, value] of Object.entries(raw)) {
       if (key !== 'hash') rawWithoutHash[key] = value
     }
-    variants.push(rawWithoutHash)
+    baseVariants.push(rawWithoutHash)
+  }
+
+  // Пробуем также вариант без поля signature: в новых версиях Telegram
+  // подпись третьей стороны не входит в data-check-string для hash
+  const variants: Record<string, string>[] = []
+  for (const params of baseVariants) {
+    variants.push(params)
+    if (params.signature !== undefined) {
+      const withoutSignature: Record<string, string> = {}
+      for (const [key, value] of Object.entries(params)) {
+        if (key !== 'signature') withoutSignature[key] = value
+      }
+      variants.push(withoutSignature)
+    }
   }
 
   const encoder = new TextEncoder()
-  const secret = await hmacSha256(encoder.encode(botToken), 'WebAppData')
+  const botBytes = encoder.encode(botToken)
+  // Основной ключ WebApp: HMAC_SHA256(bot_token, "WebAppData").
+  // Запасной вариант (алгоритм Login Widget): SHA256(bot_token) — на случай
+  // нестандартной подписи у отдельных клиентов Telegram.
+  const secrets: Uint8Array[] = [
+    await hmacSha256(botBytes, 'WebAppData'),
+    new Uint8Array(await crypto.subtle.digest('SHA-256', botBytes)),
+  ]
   let matched: Record<string, string> | null = null
-  for (const params of variants) {
-    const pairs = Object.keys(params)
-      .sort()
-      .map((key) => `${key}=${params[key]}`)
-    const computed = toHex(await hmacSha256(secret, pairs.join('\n')))
-    if (timingSafeEqual(computed, hash)) {
-      matched = params
-      break
+  let computed = ''
+  for (const secret of secrets) {
+    for (const params of variants) {
+      const pairs = Object.keys(params)
+        .sort()
+        .map((key) => `${key}=${params[key]}`)
+      computed = toHex(await hmacSha256(secret, pairs.join('\n')))
+      if (timingSafeEqual(computed, hash)) {
+        matched = params
+        break
+      }
+    }
+    if (matched) break
+  }
+  if (!matched) {
+    return {
+      error: 'bad_hash',
+      debug: {
+        keys: Object.keys(standard),
+        hashLen: hash.length,
+        hashPrefix: hash.slice(0, 8),
+        computedPrefix: computed.slice(0, 8),
+        tokenLen: botToken.length,
+        hasSignature: standard.signature !== undefined,
+      },
     }
   }
-  if (!matched) return { error: 'bad_hash' }
 
   const authDate = Number(matched.auth_date ?? 0)
   const now = Math.floor(Date.now() / 1000)
@@ -308,7 +347,21 @@ async function handleTelegramAuth(
   if (!initData) return json({ error: 'invalid_init_data' }, 400)
 
   const verified = await verifyInitData(initData, botToken)
-  if (!verified.params) return json({ error: `invalid_init_data:${verified.error}` }, 401)
+  if (!verified.params) {
+    let botUsername = ''
+    try {
+      const me = await fetch(`https://api.telegram.org/bot${botToken}/getMe`)
+      const meData = (await me.json()) as { ok?: boolean; result?: { username?: string } }
+      botUsername = meData.result?.username ?? ''
+    } catch { /* ignore */ }
+    return json(
+      {
+        error: `invalid_init_data:${verified.error}`,
+        debug: { ...verified.debug, botUsername },
+      },
+      401,
+    )
+  }
   const parsed = verified.params
 
   let telegramUser: { id?: unknown } | null = null
@@ -363,7 +416,7 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
+  const botToken = (Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '').trim()
   if (!supabaseUrl || !serviceRoleKey || !botToken) {
     return json({ error: 'server_not_configured' }, 500)
   }
