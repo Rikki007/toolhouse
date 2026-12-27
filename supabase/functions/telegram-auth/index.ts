@@ -68,39 +68,78 @@ function randomToken(): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+interface InitDataResult {
+  params?: Record<string, string>
+  error?: string
+}
+
+/** Разбор initData с сохранением «+» как плюса (Telegram кодирует пробелы и так, и как %20) */
+function parseRawInitData(initData: string): Record<string, string> | null {
+  try {
+    const result: Record<string, string> = {}
+    for (const part of initData.split('&')) {
+      if (!part) continue
+      const eq = part.indexOf('=')
+      if (eq < 0) return null
+      const key = decodeURIComponent(part.slice(0, eq))
+      const value = decodeURIComponent(part.slice(eq + 1))
+      result[key] = value
+    }
+    return result
+  } catch {
+    return null
+  }
+}
+
 /**
  * Проверяет подпись initData по алгоритму Telegram:
  * secret = HMAC_SHA256(key=bot_token, data="WebAppData"),
  * hash = HMAC_SHA256(key=secret, data=data_check_string).
- * Возвращает параметры initData или null, если подпись/свежесть не сошлись.
  */
 async function verifyInitData(
   initData: string,
   botToken: string,
-): Promise<Record<string, string> | null> {
-  const params = new URLSearchParams(initData)
-  const hash = params.get('hash')
-  if (!hash) return null
+): Promise<InitDataResult> {
+  const standardParams = new URLSearchParams(initData)
+  const hash = standardParams.get('hash')
+  if (!hash) return { error: 'no_hash' }
 
-  params.delete('hash')
-  const pairs: string[] = []
-  for (const [key, value] of params.entries()) pairs.push(`${key}=${value}`)
-  pairs.sort()
-  const dataCheckString = pairs.join('\n')
+  const standard: Record<string, string> = {}
+  for (const [key, value] of standardParams.entries()) {
+    if (key !== 'hash') standard[key] = value
+  }
+  const raw = parseRawInitData(initData)
+  const variants: Record<string, string>[] = [standard]
+  if (raw && raw.hash !== undefined) {
+    const rawWithoutHash: Record<string, string> = {}
+    for (const [key, value] of Object.entries(raw)) {
+      if (key !== 'hash') rawWithoutHash[key] = value
+    }
+    variants.push(rawWithoutHash)
+  }
 
   const encoder = new TextEncoder()
   const secret = await hmacSha256(encoder.encode(botToken), 'WebAppData')
-  const computed = toHex(await hmacSha256(secret, dataCheckString))
-  if (!timingSafeEqual(computed, hash)) return null
+  let matched: Record<string, string> | null = null
+  for (const params of variants) {
+    const pairs = Object.keys(params)
+      .sort()
+      .map((key) => `${key}=${params[key]}`)
+    const computed = toHex(await hmacSha256(secret, pairs.join('\n')))
+    if (timingSafeEqual(computed, hash)) {
+      matched = params
+      break
+    }
+  }
+  if (!matched) return { error: 'bad_hash' }
 
-  const authDate = Number(params.get('auth_date') ?? 0)
+  const authDate = Number(matched.auth_date ?? 0)
   const now = Math.floor(Date.now() / 1000)
-  if (!authDate || now - authDate > INIT_DATA_MAX_AGE_SEC) return null
-  if (authDate > now + 60) return null
+  if (!authDate) return { error: 'no_auth_date' }
+  if (now - authDate > INIT_DATA_MAX_AGE_SEC) return { error: 'expired' }
+  if (authDate > now + 60) return { error: 'future_auth_date' }
 
-  const result: Record<string, string> = {}
-  for (const [key, value] of params.entries()) result[key] = value
-  return result
+  return { params: matched }
 }
 
 /** Создаёт одноразовый токен привязки для текущего пользователя (браузер) */
@@ -268,8 +307,9 @@ async function handleTelegramAuth(
   const initData = typeof body.initData === 'string' ? body.initData : ''
   if (!initData) return json({ error: 'invalid_init_data' }, 400)
 
-  const parsed = await verifyInitData(initData, botToken)
-  if (!parsed) return json({ error: 'invalid_init_data' }, 401)
+  const verified = await verifyInitData(initData, botToken)
+  if (!verified.params) return json({ error: `invalid_init_data:${verified.error}` }, 401)
+  const parsed = verified.params
 
   let telegramUser: { id?: unknown } | null = null
   try {
@@ -278,7 +318,7 @@ async function handleTelegramAuth(
     telegramUser = null
   }
   const telegramId = typeof telegramUser?.id === 'number' ? telegramUser.id : null
-  if (telegramId === null) return json({ error: 'invalid_init_data' }, 400)
+  if (telegramId === null) return json({ error: 'invalid_init_data:no_user' }, 400)
 
   // Привязка по start_param из deep link (одноразовый токен из браузера).
   // В части клиентов Telegram start_param приходит только в initDataUnsafe,
