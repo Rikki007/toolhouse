@@ -9,12 +9,8 @@ import {
   subscribeCloudSync,
   isCloudSyncAvailable,
   pushSave,
-  createTelegramLinkToken,
-  isTelegramLinked,
-  getTelegramAuthDebug,
   type CloudSyncInfo,
 } from '../utils/cloudSync.ts'
-import { isTelegramWebApp } from '../utils/telegramWebApp.ts'
 
 /**
  * Блок «Сохранение»: скачивание сейва в JSON-файл, загрузка из него и удаление.
@@ -165,8 +161,6 @@ export async function renderSettings(container: HTMLElement, onBack: () => void)
   card.appendChild(createSaveBlock(container))
   // Блок синхронизации: тумблер и отметка о последней синхронизации
   const cloudCleanup = createCloudSyncBlock(card)
-  // Перенос прогресса браузер -> Telegram (только в обычном браузере)
-  createTelegramBlock(card)
 
   const unsubscribe = subscribe(render)
 
@@ -233,105 +227,6 @@ function createCloudSyncBlock(card: HTMLElement): () => void {
   card.appendChild(block)
 
   return unsubscribe
-}
-
-/** Текст ошибки получения ссылки на Telegram */
-function telegramLinkErrorText(error?: string): string {
-  switch (error) {
-    case 'cloud_unavailable':
-      return 'Облако недоступно: нет соединения'
-    case 'no_session':
-      return 'Нет активной сессии — перезапустите игру'
-    case 'network':
-      return 'Нет соединения с сервером'
-    default:
-      return 'Не удалось получить ссылку. Попробуйте ещё раз'
-  }
-}
-
-/**
- * Блок «Telegram»: кнопка «Открыть в Telegram» с одноразовой ссылкой.
- * Внутри Telegram — статус привязки (и временная диагностика).
- * Показывается только когда в .env заданы username бота и short name Mini App.
- */
-function createTelegramBlock(card: HTMLElement): void {
-  const botUsername = import.meta.env.VITE_TELEGRAM_BOT_USERNAME
-  const appName = import.meta.env.VITE_TELEGRAM_APP_NAME
-  if (!botUsername || !appName) return
-
-  const block = document.createElement('div')
-  block.className = 'settings-save-block settings-telegram-block'
-
-  // Внутри Telegram кнопка не нужна — показываем статус и диагностику входа
-  if (isTelegramWebApp()) {
-    const title = document.createElement('span')
-    title.className = 'settings-save-title'
-    title.textContent = 'Telegram'
-
-    const status = document.createElement('span')
-    status.className = 'settings-save-status'
-    status.textContent = getTelegramAuthDebug() || 'Вход через Telegram не выполнялся'
-
-    block.appendChild(title)
-    block.appendChild(status)
-    card.appendChild(block)
-    return
-  }
-
-  const title = document.createElement('span')
-  title.className = 'settings-save-title'
-  title.textContent = 'Telegram'
-
-  const hint = document.createElement('span')
-  hint.className = 'settings-save-status'
-  hint.textContent = 'Перенесите прогресс в Telegram Mini App'
-
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'settings-save-button'
-  button.textContent = 'Открыть в Telegram'
-
-  const status = document.createElement('span')
-  status.className = 'settings-save-status'
-  status.setAttribute('role', 'status')
-
-  button.addEventListener('click', async () => {
-    playSound('click')
-    button.disabled = true
-    status.textContent = 'Готовим ссылку…'
-    // Окно открываем синхронно в обработчике клика, иначе браузер заблокирует popup
-    const popup = window.open('', '_blank')
-
-    const result = await createTelegramLinkToken()
-    if (!result.token) {
-      popup?.close()
-      button.disabled = false
-      status.textContent = telegramLinkErrorText(result.error)
-      return
-    }
-
-    const link = `https://t.me/${botUsername}/${appName}?startapp=${encodeURIComponent(result.token)}`
-    if (popup) {
-      popup.location.href = link
-    } else {
-      window.location.href = link
-    }
-    status.textContent = 'Открываем Telegram… Там войдите в игру и выберите нужный сейв.'
-    button.disabled = false
-  })
-
-  block.appendChild(title)
-  block.appendChild(hint)
-  block.appendChild(button)
-  block.appendChild(status)
-  card.appendChild(block)
-
-  void isTelegramLinked().then((linked) => {
-    if (!block.isConnected) return
-    status.textContent = linked
-      ? 'Профиль привязан к Telegram'
-      : 'Профиль ещё не привязан к Telegram'
-  })
 }
 
 /** Время последней синхронизации в человекочитаемом виде */
