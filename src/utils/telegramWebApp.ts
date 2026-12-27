@@ -17,9 +17,19 @@ interface TelegramBackButton {
   offClick(callback: () => void): void
 }
 
+/** Неподписанные (удобные) данные запуска Mini App */
+interface TelegramWebAppInitDataUnsafe {
+  start_param?: string
+  user?: {
+    id?: number
+    username?: string
+  }
+}
+
 /** Используемая часть API Telegram WebApp */
 interface TelegramWebApp {
   initData?: string
+  initDataUnsafe?: TelegramWebAppInitDataUnsafe
   platform?: string
   version?: string
   isExpanded?: boolean
@@ -54,6 +64,31 @@ export function isTelegramWebApp(): boolean {
   const app = window.Telegram?.WebApp
   if (!app) return false
   return Boolean(app.initData) || Boolean(app.platform && app.platform !== 'unknown')
+}
+
+/**
+ * Подписанная строка initData для проверки на сервере (Edge Function telegram-auth).
+ * Пустая строка — приложение открыто не из Telegram.
+ */
+export function getTelegramInitData(): string {
+  return window.Telegram?.WebApp?.initData ?? ''
+}
+
+/**
+ * Параметр startapp из deep link (одноразовый токен привязки профиля).
+ * Сначала берём из initDataUnsafe, иначе вытаскиваем из подписанной строки initData.
+ */
+export function getTelegramStartParam(): string {
+  const app = window.Telegram?.WebApp
+  const unsafeParam = app?.initDataUnsafe?.start_param
+  if (unsafeParam) return unsafeParam
+  const initData = app?.initData ?? ''
+  if (!initData) return ''
+  try {
+    return new URLSearchParams(initData).get('start_param') ?? ''
+  } catch {
+    return ''
+  }
 }
 
 /**

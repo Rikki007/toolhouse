@@ -253,6 +253,51 @@
   }
 }
 
+/* Окно выбора сейва при привязке Telegram */
+.save-conflict-modal {
+  max-width: 360px;
+}
+
+.save-conflict-title {
+  margin-bottom: 10px;
+}
+
+.save-conflict-text {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.save-conflict-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.save-conflict-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.save-conflict-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-conflict-btn {
+  width: 100%;
+  padding: 12px 16px;
+}
+
 /* Inventory cards */
 .inventory-card {
   position: relative;
@@ -2528,7 +2573,9 @@
   height: 34px;
   opacity: 0;
   transform: scale(0.9);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
   pointer-events: none;
 }
 
@@ -2563,6 +2610,10 @@
 }
 
 @keyframes sync-gear-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }

@@ -16,7 +16,7 @@ import { renderShare } from './ui/share.ts'
 import { renderTutorial } from './ui/tutorial.ts'
 import { renderGameScreen } from './ui/gameScreen.ts'
 import { maybeShowIntro } from './components/introModal.ts'
-import { getState } from './state/state.ts'
+import { getState, applyRemoteState, updateState } from './state/state.ts'
 import { setTheme } from './state/settingsStore.ts'
 import { initEquipmentImages, initSkillsImages, getAllAssetUrls } from './assets/assetLoader.ts'
 import { showPreloader, hidePreloader, PRELOADER_DISCLAIMER } from './components/preloader.ts'
@@ -31,8 +31,10 @@ import {
   startCloudSync,
   pullSave,
   pushSave,
+  getPendingTelegramConflict,
+  resolveTelegramConflict,
 } from './utils/cloudSync.ts'
-import { applyRemoteState } from './state/state.ts'
+import { showSaveConflictModal } from './components/saveConflictModal.ts'
 
 // Инициализация изображений техники
 initEquipmentImages()
@@ -54,6 +56,21 @@ initSyncIndicator()
 
 // ==================== ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ====================
 
+const app = document.querySelector<HTMLDivElement>('#app')!
+
+/** Главное меню отрисовано — можно показывать окна поверх него */
+let resolveMenuReady: (() => void) | null = null
+let menuReadyResolved = false
+const menuReady = new Promise<void>((resolve) => {
+  resolveMenuReady = resolve
+})
+
+function markMenuReady(): void {
+  if (menuReadyResolved) return
+  menuReadyResolved = true
+  resolveMenuReady?.()
+}
+
 /**
  * Инициализация облачного сейва (Supabase, анонимный вход).
  * Не блокирует загрузку: игра стартует на localStorage, синк идёт в фоне.
@@ -64,9 +81,24 @@ async function initCloudSyncFlow(): Promise<void> {
   registerCloudSyncHooks({
     getSnapshot: getState,
     onRemoteLoaded: applyRemoteState,
+    touchSave: () => updateState({ lastSaveTime: Date.now() }),
   })
 
   await initCloudSync()
+
+  // Переключились на привязанный к Telegram профиль, а сейвы в браузере
+  // и Telegram разные — спрашиваем игрока, какой прогресс продолжить.
+  const conflict = getPendingTelegramConflict()
+  if (conflict) {
+    await menuReady
+    const browserMoney =
+      typeof conflict.browserSave.data.money === 'number' ? conflict.browserSave.data.money : 0
+    const choice = await showSaveConflictModal(app, {
+      browserMoney,
+      telegramMoney: conflict.telegramSave.money,
+    })
+    await resolveTelegramConflict(choice)
+  }
 
   // Автосинхронизация работает сразу и без действий игрока:
   // подтягиваем облачный сейв, если он свежее локального, и запускаем
@@ -83,8 +115,6 @@ async function initCloudSyncFlow(): Promise<void> {
 }
 
 void initCloudSyncFlow()
-
-const app = document.querySelector<HTMLDivElement>('#app')!
 
 let currentCleanup: (() => void) | null = null
 
@@ -169,6 +199,8 @@ export async function showMenu(): Promise<void> {
   resetAppScreen()
   const menuCleanup = await renderMenu(app, { onPlay: showGame, onTutorial: showTutorial, onSettings: showSettings, onAbout: showAbout, onShare: showShare })
   currentCleanup = menuCleanup.cleanup
+  // Меню готово — можно показывать окно конфликта сейвов
+  markMenuReady()
 }
 
 export async function showGame(): Promise<void> {
