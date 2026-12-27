@@ -1,3 +1,5 @@
+import { isTelegramWebApp } from './telegramWebApp.ts'
+
 /**
  * Регистрация service worker и баннер обновления.
  * Вызывать только в production-сборке: SW в dev ломает HMR Vite.
@@ -17,7 +19,7 @@ export function registerServiceWorker(): void {
       .register(`${import.meta.env.BASE_URL}sw.js`)
       .then((registration) => {
         // Новая версия могла быть найдена ещё в прошлый визит
-        if (registration.waiting) showUpdateBanner(registration.waiting)
+        if (registration.waiting) offerUpdate(registration.waiting)
 
         registration.addEventListener('updatefound', () => {
           const installing = registration.installing
@@ -25,7 +27,7 @@ export function registerServiceWorker(): void {
           installing.addEventListener('statechange', () => {
             // 'installed' при уже работающем контроллере — это новая версия
             if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              showUpdateBanner(installing)
+              offerUpdate(installing)
             }
           })
         })
@@ -45,6 +47,18 @@ export function registerServiceWorker(): void {
 }
 
 let bannerShown = false
+
+/**
+ * Предлагает обновление: в обычном браузере — плашкой с кнопкой,
+ * в Telegram Mini App — сразу, без спроса (иначе WebView остаётся на старом кэше).
+ */
+function offerUpdate(worker: ServiceWorker): void {
+  if (isTelegramWebApp()) {
+    worker.postMessage('SKIP_WAITING')
+    return
+  }
+  showUpdateBanner(worker)
+}
 
 /** Плашка «Доступна новая версия»: обновление только по явному нажатию */
 function showUpdateBanner(worker: ServiceWorker): void {
