@@ -11,6 +11,7 @@ import { addItemToShop, isItemPurchased } from '../state/inventoryStore.ts'
 import { getEquipmentById, getStaffById, getRiggingById } from '../utils/itemLookup.ts'
 import { playSound } from '../state/audioManager.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { pushSave } from '../utils/cloudSync.ts'
 
 type ShopCategoryId = 'orderPickers' | 'reachTrucks' | 'pickers' | 'reachTruckDrivers' | 'rigging'
 
@@ -226,6 +227,8 @@ function createCard(item: Equipment | Staff | Rigging, categoryId: ShopCategoryI
     updateState({ money: currentMoney - priceNum })
     addItemToShop(item.id)
     updateMoneyDisplay(container)
+    // Покупка — крупное событие: выгружаем сразу, не дожидаясь таймера
+    void pushSave({ reason: 'manual', keepalive: true })
 
     // Техника и снаряжение покупаются многократно и остаются в каталоге,
     // поэтому сетку не перерисовываем: пересоздание оверлея сбрасывало

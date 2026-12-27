@@ -2,6 +2,7 @@ import { createLootBoxAnimation } from '../effects/lootBoxAnimation.ts'
 import { showPreloader, hidePreloader } from './preloader.ts'
 import { getState, updateState } from '../state/state.ts'
 import { getRandomLootBoxReward } from '../data/lootBoxRewards.ts'
+import { getBanishedStaffIds } from '../state/legendaryStoryStore.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { getAllStaffIds, getStaffCategory, sellLootboxReward } from '../state/inventoryStore.ts'
 import { getStaffById, getRiggingById } from '../utils/itemLookup.ts'
@@ -110,7 +111,7 @@ async function runLootBox(
     modal.removeChild(animation)
 
     // Получаем случайную награду (с учётом уровня игрока)
-    const reward = getRandomLootBoxReward(levelFromXp(getState().xpMoney))
+    const reward = getRandomLootBoxReward(levelFromXp(getState().xpMoney), getBanishedStaffIds())
 
     if (reward.type === 'money') {
       const message = document.createElement('div')

@@ -24,6 +24,7 @@ import { preloadImagesAll } from './utils/assetPreloader.ts'
 import { initAudioFromSettings } from './state/audioManager.ts'
 import { registerServiceWorker } from './utils/pwaRegister.ts'
 import { initSyncIndicator } from './components/syncIndicator.ts'
+import { initTelegramWebApp, setTelegramBackHandler } from './utils/telegramWebApp.ts'
 import {
   initCloudSync,
   registerCloudSyncHooks,
@@ -41,6 +42,9 @@ initSkillsImages()
 
 // Инициализация аудио из настроек
 initAudioFromSettings()
+
+// Telegram Mini App: ready + expand, перехват системной кнопки «Назад»
+initTelegramWebApp()
 
 // PWA: офлайн-режим и обновления — только в production, в dev SW ломает HMR
 if (import.meta.env.PROD) registerServiceWorker()
@@ -135,12 +139,13 @@ async function waitAndHideStartPreloader(minDuration: number = 3000): Promise<vo
 function showPreloaderWithMinDuration(minDuration: number = 2000): Promise<void> {
   return new Promise((resolve) => {
     const startTime = Date.now()
-    preloader = showPreloader(app)
+    // Локальная ссылка: если игрок успеет уйти с экрана, чужой прелоадер не пострадает
+    const currentPreloader = showPreloader(app)
     
     const checkDuration = () => {
       const elapsed = Date.now() - startTime
       if (elapsed >= minDuration) {
-        hidePreloader(preloader)
+        hidePreloader(currentPreloader)
         resolve()
       } else {
         requestAnimationFrame(checkDuration)
@@ -152,6 +157,8 @@ function showPreloaderWithMinDuration(minDuration: number = 2000): Promise<void>
 }
 
 export async function showMenu(): Promise<void> {
+  // Главное меню — корневой экран: системной кнопке «Назад» идти некуда
+  setTelegramBackHandler(null)
   // Очищаем интервалы кликера
   if (app.dataset.clickerIntervalId) {
     clearInterval(Number(app.dataset.clickerIntervalId))
@@ -170,10 +177,12 @@ export async function showGame(): Promise<void> {
   resetAppScreen()
   const gameCleanup = await renderGameScreen(app, showMenu, showSettings)
   currentCleanup = gameCleanup
+  // В игре системная «Назад» возвращает в меню, а не закрывает Mini App
+  setTelegramBackHandler(() => { void showMenu() })
   // Показываем прелоадер минимум 2 секунды при переходе из меню в игру
   await showPreloaderWithMinDuration(2000)
-  // Стартовое приветствие И.О. — только при первом входе в игру
-  maybeShowIntro(app)
+  // Игрок мог уйти с экрана во время прелоадера — приветствие показываем только в игре
+  if (currentCleanup === gameCleanup) maybeShowIntro(app)
 }
 
 export async function showSettings(): Promise<void> {
@@ -186,6 +195,7 @@ export async function showSettings(): Promise<void> {
   currentCleanup = null
   resetAppScreen()
   await renderSettings(app, showMenu)
+  setTelegramBackHandler(() => { void showMenu() })
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
 }
@@ -200,6 +210,7 @@ export async function showAbout(): Promise<void> {
   currentCleanup = null
   resetAppScreen()
   renderAbout(app, showMenu)
+  setTelegramBackHandler(() => { void showMenu() })
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
 }
@@ -215,6 +226,7 @@ export async function showShare(): Promise<void> {
   resetAppScreen()
   const shareCleanup = renderShare(app, showMenu)
   currentCleanup = shareCleanup.cleanup
+  setTelegramBackHandler(() => { void showMenu() })
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
 }
@@ -229,6 +241,7 @@ export async function showTutorial(): Promise<void> {
   currentCleanup = null
   resetAppScreen()
   renderTutorial(app, showMenu)
+  setTelegramBackHandler(() => { void showMenu() })
   // Показываем прелоадер минимум 2 секунды
   await showPreloaderWithMinDuration(2000)
 }

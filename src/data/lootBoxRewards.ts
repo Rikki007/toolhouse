@@ -261,15 +261,26 @@ export const LOOTBOX_DROPS: LootBoxDropConfig[] = [
   { reward: { type: 'token', id: 'levelUpTokenGreen' }, weight: 7 },
   { reward: { type: 'token', id: 'levelUpTokenRed' }, weight: 8 },
   // Королевский жетон: единственный источник — лутбокс
-  { reward: { type: 'token', id: 'royalToken' }, weight: 4 },
+  { reward: { type: 'token', id: 'royalToken' }, weight: 5 },
 
 ]
 
 /** Выбрать награду из таблицы по весам */
-function pickWeightedDrop(drops: LootBoxDropConfig[], playerLevel: number): LootBoxReward {
+function pickWeightedDrop(
+  drops: LootBoxDropConfig[],
+  playerLevel: number,
+  excludedStaffIds?: readonly string[],
+): LootBoxReward {
+  const excluded = new Set(excludedStaffIds ?? [])
+  // Сотрудники, навсегда покинувшие склад, больше не выпадают
+  const baseDrops = drops.filter(
+    (drop) => !(drop.reward.type === 'staff' && excluded.has(drop.reward.id)),
+  )
+
   // В пул попадают только награды, доступные на текущем уровне игрока
-  const available = drops.filter((drop) => getDropMinLevel(drop) <= playerLevel)
-  const pool = available.length > 0 ? available : drops.filter((drop) => getDropMinLevel(drop) <= 1)
+  const available = baseDrops.filter((drop) => getDropMinLevel(drop) <= playerLevel)
+  const pool =
+    available.length > 0 ? available : baseDrops.filter((drop) => getDropMinLevel(drop) <= 1)
 
   // Считаем общий вес
   const totalWeight = pool.reduce((sum, drop) => sum + drop.weight, 0)
@@ -293,12 +304,19 @@ function pickWeightedDrop(drops: LootBoxDropConfig[], playerLevel: number): Loot
  * Получить случайную награду лутбокса на основе весов.
  * @param playerLevel — уровень игрока: легендарные сотрудники и редкие вещи
  * открываются только с определённого уровня.
+ * @param excludedStaffIds — сотрудники, которые больше не должны выпадать
  */
-export function getRandomLootBoxReward(playerLevel: number): LootBoxReward {
-  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel)
+export function getRandomLootBoxReward(
+  playerLevel: number,
+  excludedStaffIds?: readonly string[],
+): LootBoxReward {
+  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel, excludedStaffIds)
 }
 
 /** Получить случайную награду за уровень (учитывает уровень игрока) */
-export function getRandomLevelReward(playerLevel: number): LootBoxReward {
-  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel)
+export function getRandomLevelReward(
+  playerLevel: number,
+  excludedStaffIds?: readonly string[],
+): LootBoxReward {
+  return pickWeightedDrop(LOOTBOX_DROPS, playerLevel, excludedStaffIds)
 }

@@ -15,6 +15,7 @@ import {
   getIncomeSources,
 } from '../utils/passiveIncome.ts'
 import coinImage from '../assets/coin/1.png'
+import { pushSave } from '../utils/cloudSync.ts'
 
 // Инициализируем маппинг картинок
 initSkillsImages()
@@ -423,6 +424,7 @@ function purchasePlainLevel(skillId: Skill['id'], level: SkillLevel): boolean {
 
   const newSkills = { ...state.skills, [skillId]: level.level }
   updateStateWithIncome({ money: state.money - level.cost, skills: newSkills })
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }
 
@@ -440,6 +442,7 @@ function purchaseBranch(skillId: Skill['id'], level: number, path: SkillPath, co
   const newBranchChoices = { ...state.branchChoices, [branchChoiceKey(skillId, level)]: path }
 
   updateStateWithIncome({ money: state.money - cost, skills: newSkills, branchChoices: newBranchChoices })
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }
 

@@ -1,4 +1,4 @@
-import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId, PlayerStats, StaffDebuffs, LegendaryStories, ActingContractState, ActingContractStage } from '../types/index.ts'
+import type { Settings, SkillId, SkillBranchChoices, ShiftConfig, ShiftsState, ShopState, InventoryState, ShiftStaff, StaffUpgrades, NewsItem, AchievementId, MasterUpgrades, StaffTier, ActingManagerState, TokenId, PlayerStats, StaffDebuffs, LegendaryStories, LegendaryStoryState, ActingContractState, ActingContractStage } from '../types/index.ts'
 import type { EndingCourse } from '../data/skillAnalysis.ts'
 import { defaultSettings } from './settingsStore.ts'
 import { orderPickersList, reachTrucksList } from '../data/equipment.ts'
@@ -21,6 +21,12 @@ import {
 } from '../data/actingLevels.ts'
 import { levelFromXp, nextLevelProgress } from '../data/playerLevels.ts'
 import { achievements } from '../data/achievements.ts'
+import { RUST_STORY_SEARCH_DELAY_MS, RUST_STORY_STAFF_ID } from '../data/legendaryStoryRust.ts'
+import { RICK_STORY_STAFF_ID } from '../data/legendaryStoryRick.ts'
+import { JOHN_WICK_STORY_STAFF_ID } from '../data/legendaryStoryWick.ts'
+import { WITCHER_STORY_STAFF_ID } from '../data/legendaryStoryWitcher.ts'
+import { WALTER_STORY_STAFF_ID } from '../data/legendaryStoryWalter.ts'
+import { ISAAK_STORY_STAFF_ID } from '../data/legendaryStoryIsaak.ts'
 import { pruneStaffDebuffs } from '../utils/staffDebuffs.ts'
 
 const STORAGE_KEY = 'toolhouse_app_state'
@@ -659,10 +665,187 @@ function migrateStaffDebuffs(raw: unknown): StaffDebuffs {
   return pruneStaffDebuffs(result)
 }
 
+/**
+ * Миграция старого сценария Растина Коула: выбор отряда убран,
+ * а подозрения и развязка заменены новой интерактивной цепочкой.
+ * Старый финал сбрасывается в начало, чтобы новый сюжет можно было пройти заново;
+ * новый финал помечен выбором 'rust' | 'police' и повторно не запускается.
+ */
+function migrateRustStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'search') {
+    return { ...story, stage: 'searching', nextAt: Date.now() + RUST_STORY_SEARCH_DELAY_MS }
+  }
+  if (story.stage === 'suspicion' || story.stage === 'finale') {
+    return { ...story, stage: 'rustSuspects', nextAt: 0, choice: undefined }
+  }
+  if (
+    story.stage === 'finished' &&
+    story.choice !== 'rust' &&
+    story.choice !== 'police'
+  ) {
+    return { stage: 'idle', nextAt: 0, assignedAt: null }
+  }
+  return story
+}
+
+/** Стадии нового сценария Рика */
+const RICK_NEW_STAGES: readonly string[] = [
+  'rickMeeting',
+  'rickBostrom',
+  'rickDenyAck',
+  'rickHolo',
+  'rickCalmHoloAck',
+  'rickPattern',
+  'rickReveal',
+  'rickMissing',
+  'rickNote',
+  'rickOutcome',
+]
+
+/**
+ * Миграция старого сценария Рика Санчеза: выбор отряда и портал убраны,
+ * история перестроена на встречи с Риком и выборы игрока.
+ * Старый прогресс сбрасывается в начало, чтобы новый сюжет можно было пройти;
+ * новый финал помечен выбором 'calm' | 'truth' и повторно не запускается.
+ */
+function migrateRickStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'idle' || story.stage === 'call') return story
+  if (story.stage === 'sold' || story.stage === 'soldNews') return story
+  if (RICK_NEW_STAGES.includes(story.stage)) return story
+  if (story.stage === 'finished' && (story.choice === 'calm' || story.choice === 'truth')) {
+    return story
+  }
+  return { stage: 'idle', nextAt: 0, assignedAt: null }
+}
+
+/** Стадии нового сценария Джордани Йовановича */
+const WICK_NEW_STAGES: readonly string[] = [
+  'wickTalk',
+  'wickInvite',
+  'wickConfession',
+  'wickOutcome',
+]
+
+/**
+ * Миграция старого сценария Джордани Йовановича: выбор отряда и грузовой сектор
+ * убраны, история перестроена на поджог автомобиля и тёмное прошлое сотрудника.
+ * Старый прогресс сбрасывается в начало, чтобы новый сюжет можно было пройти;
+ * новый финал помечен выбором 'help' | 'refuse' и повторно не запускается.
+ */
+function migrateWickStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'idle' || story.stage === 'call') return story
+  if (story.stage === 'sold' || story.stage === 'soldNews') return story
+  // Стадия выбора «поддержать/проигнорировать» убрана — переходим к следующему шагу
+  if ((story.stage as string) === 'wickTalkAck') {
+    return { ...story, stage: 'wickInvite', nextAt: 0, choice: undefined }
+  }
+  if (WICK_NEW_STAGES.includes(story.stage)) return story
+  if (story.stage === 'finished' && (story.choice === 'help' || story.choice === 'refuse')) {
+    return story
+  }
+  return { stage: 'idle', nextAt: 0, assignedAt: null }
+}
+
+/** Стадии нового сценария Геральта (Ведьмака) */
+const WITCHER_NEW_STAGES: readonly string[] = [
+  'witcherTalk',
+  'witcherReport',
+  'witcherOutcomePaid',
+  'witcherReward',
+  'witcherOutcomeRefused',
+]
+
+/**
+ * Миграция старого сценария Ведьмака: выбор отряда убран, история перестроена
+ * на расследование эпидемии на стикеровке и выбор «премировать или отказать».
+ * Старый прогресс сбрасывается в начало, чтобы новый сюжет можно было пройти;
+ * новый финал помечен выбором 'pay' | 'refuse' и повторно не запускается.
+ */
+function migrateWitcherStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'idle' || story.stage === 'call') return story
+  if (story.stage === 'sold' || story.stage === 'soldNews') return story
+  if (WITCHER_NEW_STAGES.includes(story.stage)) return story
+  if (story.stage === 'finished' && (story.choice === 'pay' || story.choice === 'refuse')) {
+    return story
+  }
+  return { stage: 'idle', nextAt: 0, assignedAt: null }
+}
+
+/** Стадии нового сценария Уолтера Уайта */
+const WALTER_NEW_STAGES: readonly string[] = [
+  'walterCandies',
+  'walterOffer',
+  'walterBarracks',
+  'walterLab',
+  'walterReward',
+  'walterOutcomeRefused',
+]
+
+/**
+ * Миграция старого сценария Уолтера Уайта: выбор отряда убран, история
+ * перестроена на синие леденцы и предложение Уолтера за премию.
+ * Старый прогресс сбрасывается в начало, чтобы новый сюжет можно было пройти;
+ * новый финал помечен выбором 'agree' | 'refuse' и повторно не запускается.
+ */
+function migrateWalterStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'idle' || story.stage === 'call') return story
+  if (story.stage === 'sold' || story.stage === 'soldNews') return story
+  if (WALTER_NEW_STAGES.includes(story.stage)) return story
+  if (story.stage === 'finished' && (story.choice === 'agree' || story.choice === 'refuse')) {
+    return story
+  }
+  return { stage: 'idle', nextAt: 0, assignedAt: null }
+}
+
+/** Стадии нового сценария Айзека Кларка */
+const ISAAK_NEW_STAGES: readonly string[] = [
+  'isaakStrange',
+  'isaakTalk',
+  'isaakMeasures',
+  'isaakOutcomeHelp',
+  'isaakOutcomeFree',
+]
+
+/**
+ * Миграция старого сценария Айзека Кларка: выбор отряда убран, история
+ * перестроена на общество юнитологов. Старый прогресс сбрасывается в начало;
+ * новый финал помечен выбором 'act' | 'pass' и повторно не запускается.
+ */
+function migrateIsaakStory(story: LegendaryStoryState): LegendaryStoryState {
+  if (story.stage === 'idle' || story.stage === 'call') return story
+  if (story.stage === 'sold' || story.stage === 'soldNews') return story
+  if (ISAAK_NEW_STAGES.includes(story.stage)) return story
+  if (story.stage === 'finished' && (story.choice === 'act' || story.choice === 'pass')) {
+    return story
+  }
+  return { stage: 'idle', nextAt: 0, assignedAt: null }
+}
+
 /** Миграция: прогресс сюжетов легендарных сотрудников (у старых сейвов поля нет) */
 function migrateLegendaryStories(raw: unknown): LegendaryStories {
   if (!isRecord(raw)) return {}
-  return raw as LegendaryStories
+
+  const result: LegendaryStories = {}
+  for (const [staffId, value] of Object.entries(raw)) {
+    if (!isRecord(value)) continue
+    const story = value as unknown as LegendaryStoryState
+    if (staffId === RUST_STORY_STAFF_ID) {
+      result[staffId] = migrateRustStory(story)
+    } else if (staffId === RICK_STORY_STAFF_ID) {
+      result[staffId] = migrateRickStory(story)
+    } else if (staffId === JOHN_WICK_STORY_STAFF_ID) {
+      result[staffId] = migrateWickStory(story)
+    } else if (staffId === WITCHER_STORY_STAFF_ID) {
+      result[staffId] = migrateWitcherStory(story)
+    } else if (staffId === WALTER_STORY_STAFF_ID) {
+      result[staffId] = migrateWalterStory(story)
+    } else if (staffId === ISAAK_STORY_STAFF_ID) {
+      result[staffId] = migrateIsaakStory(story)
+    } else {
+      result[staffId] = story
+    }
+  }
+  return result
 }
 
 /** Миграция: сотрудники на больничном (у старых сейвов поля нет) */
@@ -1237,19 +1420,17 @@ function shiftStaffId(member: ShiftStaff | string): string {
  * Именно из них выбираются те, кто переедет на новый склад.
  */
 function collectOwnedStaff(): { drivers: string[]; pickers: string[] } {
-  const drivers = new Set<string>()
-  const pickers = new Set<string>()
-
-  for (const id of state.inventory.staff.reachTruckDrivers) drivers.add(id)
-  for (const id of state.inventory.staff.pickers) pickers.add(id)
+  // Массивы, а не Set: одинаковые ID — это разные копии сотрудника
+  const drivers: string[] = [...state.inventory.staff.reachTruckDrivers]
+  const pickers: string[] = [...state.inventory.staff.pickers]
 
   for (const key of SHIFT_KEYS) {
     const personnel = state.shifts[key].personnel
-    for (const member of personnel.reachTruckDrivers) drivers.add(shiftStaffId(member))
-    for (const member of personnel.pickers) pickers.add(shiftStaffId(member))
+    for (const member of personnel.reachTruckDrivers) drivers.push(shiftStaffId(member))
+    for (const member of personnel.pickers) pickers.push(shiftStaffId(member))
   }
 
-  return { drivers: [...drivers], pickers: [...pickers] }
+  return { drivers, pickers }
 }
 
 /**
@@ -1276,8 +1457,9 @@ function pickCarriedStaff(ids: string[], limit: number): string[] {
  * за сотрудником в любой из смен. При переезде она возвращается в инвентарь.
  */
 function collectOwnedTechnique(): { reachTrucks: string[]; orderPickers: string[] } {
-  const reachTrucks = new Set<string>(state.inventory.equipment.reachTrucks)
-  const orderPickers = new Set<string>(state.inventory.equipment.orderPickers)
+  // Массивы, а не Set: техника может лежать стопкой из одинаковых ID
+  const reachTrucks: string[] = [...state.inventory.equipment.reachTrucks]
+  const orderPickers: string[] = [...state.inventory.equipment.orderPickers]
 
   for (const key of SHIFT_KEYS) {
     const personnel = state.shifts[key].personnel
@@ -1285,12 +1467,12 @@ function collectOwnedTechnique(): { reachTrucks: string[]; orderPickers: string[
       if (typeof member === 'string') continue
       const technique = member.slots.technique
       if (!technique) continue
-      if (technique.startsWith('orderpicker_')) orderPickers.add(technique)
-      else if (technique.startsWith('reachtruck_eq_')) reachTrucks.add(technique)
+      if (technique.startsWith('orderpicker_')) orderPickers.push(technique)
+      else if (technique.startsWith('reachtruck_eq_')) reachTrucks.push(technique)
     }
   }
 
-  return { reachTrucks: [...reachTrucks], orderPickers: [...orderPickers] }
+  return { reachTrucks, orderPickers }
 }
 
 /**
@@ -1298,19 +1480,20 @@ function collectOwnedTechnique(): { reachTrucks: string[]; orderPickers: string[
  * в любой из смен. При переезде оно возвращается в инвентарь.
  */
 function collectOwnedRigging(): string[] {
-  const ids = new Set<string>(state.inventory.rigging)
+  // Массивы, а не Set: снаряжение тоже может лежать стопкой одинаковых ID
+  const ids: string[] = [...(state.inventory.rigging ?? [])]
 
   for (const key of SHIFT_KEYS) {
     const personnel = state.shifts[key].personnel
     for (const member of [...personnel.reachTruckDrivers, ...personnel.pickers]) {
       if (typeof member === 'string') continue
       for (const slot of [member.slots.headdress, member.slots.uniform, member.slots.tool]) {
-        if (slot) ids.add(slot)
+        if (slot) ids.push(slot)
       }
     }
   }
 
-  return [...ids]
+  return ids
 }
 
 /** Смена с указанным мастером и пустым персоналом */
@@ -1327,15 +1510,26 @@ function createEmptyShift(masterId: string, isActive: boolean, cost: number): Sh
  * Сбрасываются деньги, опыт, отделы, смены и прокачка, но сохраняются:
  * настройки, ачивки, открытые концовки, прогресс И.О., множитель опыта,
  * а также сводная статистика за всё время (отчёт И.О.) и счётчик кликов.
- * Все легендарные сотрудники переезжают обязательно, остальные — в пределах лимита.
- * Вся техника и снаряжение (из инвентаря и со смен) переезжают в инвентарь,
- * первая смена сразу открыта.
+ * Все легендарные сотрудники переезжают обязательно, остальные — в пределах лимита;
+ * прокачка квалификации переехавших сотрудников сохраняется.
+ * Вся техника и снаряжение (из инвентаря и со смен, включая все копии) переезжают
+ * в инвентарь, первая смена сразу открыта.
  */
 export function beginNewWarehouse(): void {
   const carried = collectOwnedStaff()
+  const carriedDrivers = pickCarriedStaff(carried.drivers, CARRIED_DRIVERS_LIMIT)
+  const carriedPickers = pickCarriedStaff(carried.pickers, CARRIED_PICKERS_LIMIT)
   const rigging = collectOwnedRigging()
   const technique = collectOwnedTechnique()
   const xpMultiplier = Math.round((state.xpMultiplier || 1) * NEW_WAREHOUSE_XP_BONUS * 100) / 100
+
+  // Прокачка квалификации переезжает вместе с сотрудниками
+  const carriedIds = new Set([...carriedDrivers, ...carriedPickers])
+  const staffUpgrades: StaffUpgrades = {}
+  for (const id of carriedIds) {
+    const progress = state.staffUpgrades?.[id]
+    if (progress) staffUpgrades[id] = { ...progress }
+  }
 
   state = {
     ...createDefaultState(),
@@ -1350,12 +1544,13 @@ export function beginNewWarehouse(): void {
     },
     actingSeenLevel: state.actingSeenLevel,
     xpMultiplier,
+    staffUpgrades,
     // Бонус за приглашение не выдаём повторно
     shareRewardClaimed: state.shareRewardClaimed,
     inventory: {
       staff: {
-        reachTruckDrivers: pickCarriedStaff(carried.drivers, CARRIED_DRIVERS_LIMIT),
-        pickers: pickCarriedStaff(carried.pickers, CARRIED_PICKERS_LIMIT),
+        reachTruckDrivers: carriedDrivers,
+        pickers: carriedPickers,
       },
       equipment: { reachTrucks: technique.reachTrucks, orderPickers: technique.orderPickers },
       rigging,

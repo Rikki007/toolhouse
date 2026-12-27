@@ -7,6 +7,10 @@ export interface IntroLine {
   title?: string
   /** Текст реплики */
   text: string
+  /** Ключ картинки под текстом (см. storyImages / riggingImages в assetLoader.ts) */
+  imageKey?: string
+  /** Несколько картинок под текстом в ряд (см. storyImages / riggingImages) */
+  imageKeys?: readonly string[]
 }
 
 export const INTRO_LINES: IntroLine[] = [

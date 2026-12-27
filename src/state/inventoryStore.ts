@@ -5,6 +5,7 @@ import { updateStateWithIncome } from './shiftsStore.ts'
 import type { StaffReward, RiggingReward } from '../data/lootBoxRewards.ts'
 import type { StaffUpgrades } from '../types/index.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { pushSave } from '../utils/cloudSync.ts'
 
 /** Определяет слот техники по ID предмета */
 export function getTechniqueSlot(itemId: string): 'orderPickers' | 'reachTrucks' | null {
@@ -622,6 +623,7 @@ export function upgradeStaff(staffId: string): boolean {
     money: state.money - applied.cost,
     staffUpgrades: applied.upgrades,
   })
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }
 

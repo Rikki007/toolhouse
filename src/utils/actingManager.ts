@@ -27,6 +27,7 @@ import type {
   ActingTokenColor,
   ActingTokenParam,
 } from '../types/index.ts'
+import { pushSave } from './cloudSync.ts'
 
 /** Иконка навыка: сначала actingParamImages, затем tokenImages/interfaceIconImages */
 export function getActingBranchIconSrc(branch: ActingBranch): string {
@@ -279,6 +280,7 @@ export function upgradeActingBranch(branchId: ActingBranchId): boolean {
       branches: { ...acting.branches, [branchId]: level + 1 },
     },
   })
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }
 
@@ -307,5 +309,6 @@ export function upgradeActingTokenParam(param: ActingTokenParam): boolean {
       branches: { ...acting.branches, tokens: (acting.branches.tokens ?? 0) + 1 },
     },
   })
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }

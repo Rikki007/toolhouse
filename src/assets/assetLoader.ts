@@ -36,6 +36,16 @@ import actingDuration from './acting/duration.png'
 import actingTokens from './acting/kollectingTokens.png'
 import actingBoost from './acting/acceleration.png'
 
+// Улики из истории Растина Коула
+import storyForeverReturn from './legendaryStoryRust/foreverReturn.png'
+import storyKorkosa from './legendaryStoryRust/korkosa.png'
+import storyAzatot from './legendaryStoryRust/azatot.png'
+import storyHorns from './legendaryStoryRust/horns.png'
+import storyYellowKing from './legendaryStoryRust/yellowKing.png'
+
+// Собака из истории Джордани Йовановича
+import storyPuppy from './legendaryStoryWick/puppy.png'
+
 // Иконки уровней мастеров
 import masterLevelFirst from './masters/first.png'
 import masterLevelSecond from './masters/second.png'
@@ -464,6 +474,16 @@ export const linkIconImages: Record<string, string> = {
 export const syncAnimationImages: Record<string, string> = {
   cloud: syncCloudIcon,
   gear: syncGearIcon,
+}
+
+/** Картинки-улики из сюжетов легендарных сотрудников */
+export const storyImages: Record<string, string> = {
+  foreverReturn: storyForeverReturn,
+  korkosa: storyKorkosa,
+  azatot: storyAzatot,
+  horns: storyHorns,
+  yellowKing: storyYellowKing,
+  puppy: storyPuppy,
 }
 
 /** Картинки жетонов (ключ — TokenId) */
@@ -1049,6 +1069,7 @@ export function getAllAssetUrls(): string[] {
     ...Object.values(actingParamImages),
     ...Object.values(linkIconImages),
     ...Object.values(tokenImages),
+    ...Object.values(storyImages),
     ...Object.values(achievementImages),
     // Кадры анимаций
     ...coinFrames,

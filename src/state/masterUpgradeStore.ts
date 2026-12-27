@@ -3,6 +3,7 @@ import { updateStateWithIncome } from './shiftsStore.ts'
 import { MASTER_UPGRADE_LEVELS, MASTER_UPGRADE_COST_RATIO, MASTER_UPGRADE_PRICE_MULTIPLIER } from '../data/masterUpgrades.ts'
 import { MAX_MASTER_UPGRADES } from '../types/masterUpgrades.ts'
 import type { MasterUpgrades } from '../types/masterUpgrades.ts'
+import { pushSave } from '../utils/cloudSync.ts'
 
 /** Получить текущий уровень прокачки мастера */
 export function getMasterUpgradeLevel(masterId: string): number {
@@ -76,6 +77,7 @@ export function upgradeMaster(masterId: string, shiftCost: number): boolean {
       [masterId]: level + 1,
     },
   })
+  void pushSave({ reason: 'manual', keepalive: true })
 
   return true
 }

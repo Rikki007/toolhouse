@@ -6,6 +6,7 @@ import { playerLevel as getPlayerLevel } from '../utils/skillProgress.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
 import { isStaffResting } from '../utils/staffRest.ts'
+import { pushSave } from '../utils/cloudSync.ts'
 
 export { SHIFT_CONFIGS as shiftConfigs }
 
@@ -96,6 +97,7 @@ export function buyShift(shiftId: number): { success: boolean; error?: string } 
       },
     },
   })
+  void pushSave({ reason: 'manual', keepalive: true })
   return { success: true }
 }
 
@@ -378,6 +380,8 @@ export function assignStaffToShift(
       },
     },
   })
+  // Найм в смену — крупное событие
+  void pushSave({ reason: 'manual', keepalive: true })
   
   return true
 }

@@ -27,6 +27,7 @@ export type {
   LegendaryStoryDef,
   LegendaryStoryLines,
   LegendaryStoryNews,
+  LegendaryStorySuspectOption,
 } from './legendaryStory.ts'
 export type { MasterUpgrades } from './masterUpgrades.ts'
 export type { AchievementId, AchievementStatus, AchievementsState } from './achievements.ts'

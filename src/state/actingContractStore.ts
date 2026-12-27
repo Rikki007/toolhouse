@@ -11,6 +11,7 @@ import {
 } from '../data/actingContracts.ts'
 import { roundToCents } from '../utils/passiveIncome.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { pushSave } from '../utils/cloudSync.ts'
 
 /** Уровень игрока, с которого И.О. начинает предлагать контракты */
 export const ACTING_CONTRACT_MIN_LEVEL = 5
@@ -127,6 +128,8 @@ export function resolveActingContract(): boolean {
       nextAt: Date.now(),
     },
   })
+  // Итог контракта изменил баланс — выгружаем сразу
+  void pushSave({ reason: 'manual', keepalive: true })
   return true
 }
 

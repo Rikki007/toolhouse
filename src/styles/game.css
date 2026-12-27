@@ -2035,6 +2035,7 @@
   justify-content: center;
   padding: 24px 32px 32px;
   box-sizing: border-box;
+  overflow-y: auto;
   background: radial-gradient(
     circle at 50% 30%,
     rgba(30, 20, 55, 0.72),
@@ -2057,8 +2058,8 @@
 .intro-portrait {
   flex: 0 1 auto;
   width: auto;
-  max-width: 42%;
-  max-height: min(60vh, 550px);
+  max-width: 34%;
+  max-height: min(48vh, 440px);
   object-fit: contain;
   object-position: bottom center;
   margin-bottom: -16px;
@@ -2135,10 +2136,65 @@
   color: #e4e4e7;
 }
 
+/* Картинка-улика под текстом реплики */
+.intro-line-image {
+  display: block;
+  width: 100%;
+  max-width: 70%;
+  max-height: min(24vh, 196px);
+  margin: 4px auto 0;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.intro-line-image[hidden] {
+  display: none;
+}
+
+/* Ряд маленьких картинок (например, комплект снаряжения) */
+.intro-line-images {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.intro-line-images[hidden] {
+  display: none;
+}
+
+.intro-line-image-small {
+  width: 80px;
+  height: 80px;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
 .intro-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+/* Варианты выбора на последней реплике — одна колонка одинаковых кнопок */
+.intro-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.intro-choices[hidden] {
+  display: none;
+}
+
+.intro-choice-btn {
+  width: 100%;
 }
 
 .intro-next-btn {
@@ -2268,8 +2324,8 @@
   }
 
   .intro-portrait {
-    max-width: 60%;
-    max-height: 30vh;
+    max-width: 48%;
+    max-height: 24vh;
     margin-bottom: -16px;
   }
 

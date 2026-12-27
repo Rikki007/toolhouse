@@ -64,6 +64,16 @@ let status: CloudSyncStatus = 'off'
 let syncEnabled = true
 let started = false
 
+/** Защита от гонки параллельных выгрузок: пока один upsert в полёте, следующий ждёт */
+let pushInFlight = false
+/** Отложенная выгрузка, запрошенная во время текущей (например, покупка во время синка) */
+let pendingPush: { reason?: string; keepalive?: boolean } | null = null
+/** Добавить keepalive следующему запросу к таблице saves (переживает закрытие WebView) */
+let keepaliveNextSave = false
+
+/** Максимальный размер тела для keepalive-запроса (лимит браузеров — 64 КБ) */
+const KEEPALIVE_MAX_BODY = 60_000
+
 /** Данные для выгрузки/загрузки: подключает main.ts при старте игры */
 let getSnapshot: (() => AppState) | null = null
 let onRemoteLoaded: RemoteLoadedHandler | null = null
@@ -95,6 +105,19 @@ export async function initCloudSync(): Promise<void> {
   try {
     client = createClient(url, anonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      global: {
+        fetch: (input, init) => {
+          const requestUrl =
+            typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+          if (keepaliveNextSave && requestUrl.includes('/rest/v1/saves')) {
+            keepaliveNextSave = false
+            const body = init?.body
+            const tooLarge = typeof body === 'string' && body.length > KEEPALIVE_MAX_BODY
+            if (!tooLarge) return fetch(input, { ...init, keepalive: true })
+          }
+          return fetch(input, init)
+        },
+      },
     })
 
     // Сначала пробуем взять уже сохранённую в localStorage сессию:
@@ -260,9 +283,14 @@ export async function pullSave(): Promise<boolean> {
  */
 export async function pushSave(options?: { reason?: string; keepalive?: boolean }): Promise<boolean> {
   if (!isCloudSyncAvailable() || !syncEnabled || !getSnapshot) return false
-  if (!options || options.reason === undefined || options.reason === 'manual') {
-    // Крупное событие: троттлинг не применяем, но гонку двух синков гасим
-  } else if (Date.now() - lastAutoPushAt < AUTO_PUSH_INTERVAL_MS) {
+  const isMajorEvent = !options || options.reason === undefined || options.reason === 'manual'
+  if (!isMajorEvent && Date.now() - lastAutoPushAt < AUTO_PUSH_INTERVAL_MS) {
+    return false
+  }
+  // Пока идёт выгрузка, не запускаем вторую параллельно (иначе старый снимок
+  // может перезаписать новый). Крупное событие не теряем — выполним после текущей.
+  if (pushInFlight) {
+    if (!pendingPush || isMajorEvent) pendingPush = options ?? {}
     return false
   }
   lastAutoPushAt = Date.now()
@@ -270,6 +298,8 @@ export async function pushSave(options?: { reason?: string; keepalive?: boolean 
   const snapshot = getSnapshot()
   const savedAt = typeof snapshot.lastSaveTime === 'number' ? snapshot.lastSaveTime : Date.now()
 
+  pushInFlight = true
+  if (options?.keepalive) keepaliveNextSave = true
   setStatus('syncing')
   try {
     const nextRev = lastRev + 1
@@ -295,6 +325,12 @@ export async function pushSave(options?: { reason?: string; keepalive?: boolean 
       }, RETRY_PUSH_MS)
     }
     return false
+  } finally {
+    keepaliveNextSave = false
+    pushInFlight = false
+    const next = pendingPush
+    pendingPush = null
+    if (next) void pushSave(next)
   }
 }
 
