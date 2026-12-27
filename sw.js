@@ -5,7 +5,7 @@
  * после vite build; править вручную нужно только этот файл.
  */
 
-const CACHE_NAME = 'toolhouse-d32a98f30e36'
+const CACHE_NAME = 'toolhouse-ec75e2d57172'
 const BASE = '/toolhouse/'
 const PRECACHE_URLS = [
   "/toolhouse/assets/Filter-Ds365rBH.js",
@@ -68,7 +68,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/braking-CqR0OLXc.mp3",
   "/toolhouse/assets/breakdownLog-B5b3nNAi.png",
   "/toolhouse/assets/briefings-BDWPOoRH.png",
-  "/toolhouse/assets/browserAll-CdBdpqpp.js",
+  "/toolhouse/assets/browserAll-CGqus2Ws.js",
   "/toolhouse/assets/butcher-C4KwplzC.png",
   "/toolhouse/assets/butcherCloses-CSnSgRfO.png",
   "/toolhouse/assets/buy-BRJMLZbz.mp3",
@@ -186,8 +186,8 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/incidentConcealment-ojjrnKy6.png",
   "/toolhouse/assets/independentCollective-CInpScAL.png",
   "/toolhouse/assets/index-DKaG9VAp.css",
-  "/toolhouse/assets/index-Ds6pZ8QQ.js",
-  "/toolhouse/assets/init-BLi4ljL4.js",
+  "/toolhouse/assets/index-dtpcUBgx.js",
+  "/toolhouse/assets/init-8rsmdn_y.js",
   "/toolhouse/assets/injuryLog-BnvXw-Nm.png",
   "/toolhouse/assets/investmentPortfolio-BO_lfzJ8.png",
   "/toolhouse/assets/isaacTed-BiYNzpLZ.png",
@@ -403,7 +403,7 @@ const PRECACHE_URLS = [
   "/toolhouse/assets/walterWhite-BwxOUBRL.png",
   "/toolhouse/assets/walterWhiteCloses-DaGOihCv.png",
   "/toolhouse/assets/walterWhiteHelmet-_w8UFWFU.png",
-  "/toolhouse/assets/webworkerAll-D1GArZna.js",
+  "/toolhouse/assets/webworkerAll-CNdfuwEo.js",
   "/toolhouse/assets/witcher-KVKbj5Z8.png",
   "/toolhouse/assets/witcherCloses-BEHAsB5D.png",
   "/toolhouse/assets/witcherHelmet-CZcEB_Pp.png",
