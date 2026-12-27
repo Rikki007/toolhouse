@@ -112,6 +112,8 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
   const carTextures: { texture: Texture; scale: number }[] = []
   const activeCars: MovingCar[] = []
   const loadedUrls: string[] = []
+  // Анимация могла быть остановлена до окончания загрузки текстур (быстрый переход с экрана)
+  let disposed = false
 
   const spawnCar = (winW: number, winH: number) => {
     if (carTextures.length === 0) return
@@ -197,6 +199,8 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
   }
 
   const start = (): void => {
+    // Приложение уже уничтожено или экран закрыт — запускать нечего
+    if (disposed || !app.stage) return
     collectTextures()
     // Сортировка по zIndex: иначе машина, заспавненная позже, рисуется поверх всех
     app.stage.sortableChildren = true
@@ -225,6 +229,7 @@ function startCarAnimation(app: Application, config: CarAnimationConfig): () => 
 
   // Функция очистки
   return () => {
+    disposed = true
     window.removeEventListener('resize', resizeHandler)
 
     // Приложение могло быть уже уничтожено (например, при переходе между экранами)
