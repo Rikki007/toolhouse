@@ -101,6 +101,8 @@ let touchSave: (() => void) | null = null
 
 /** Конфликт браузерного и Telegram-сейвов, ждущий выбора игрока */
 let pendingTelegramConflict: TelegramConflict | null = null
+/** Диагностика последней попытки входа через Telegram (для экрана настроек) */
+let telegramAuthDebug = ''
 
 /** Уведомляет UI о смене статуса */
 const listeners = new Set<(info: CloudSyncInfo) => void>()
@@ -157,8 +159,12 @@ export async function initCloudSync(): Promise<void> {
     // (общий прогресс с браузером). initData проверяется по подписи на сервере.
     if (syncEnabled && isTelegramWebApp()) {
       const initData = getTelegramInitData()
+      const startParam = getTelegramStartParam()
+      telegramAuthDebug =
+        `tg: initData=${initData.length} start=${startParam ? startParam.slice(0, 8) + '…' : 'нет'}`
       if (initData) {
-        const auth = await requestTelegramAuth(initData, getTelegramStartParam())
+        const auth = await requestTelegramAuth(initData, startParam)
+        telegramAuthDebug += ` auth=${auth ? JSON.stringify(auth).slice(0, 120) : 'null'}`
         if (auth?.linked && auth.user_id && auth.token_hash && auth.verification_type) {
           const previousUserId = user?.id ?? null
           if (previousUserId !== auth.user_id) {
@@ -168,10 +174,12 @@ export async function initCloudSync(): Promise<void> {
               type: auth.verification_type,
             })
             if (verifyError) {
+              telegramAuthDebug += ` verifyErr=${verifyError.message}`
               console.error('Не удалось войти в привязанный профиль Telegram', verifyError)
             } else {
               const { data: newSession } = await client.auth.getSession()
               user = newSession.session?.user ?? null
+              telegramAuthDebug += ` session=${user?.id ?? 'null'}`
               // Сбрасываем метаданные синка: дальше работаем с другим профилем
               lastRev = -1
               lastAutoPushAt = 0
@@ -182,6 +190,8 @@ export async function initCloudSync(): Promise<void> {
                 await prepareLinkedProfile(auth.user_id, previousSave)
               }
             }
+          } else {
+            telegramAuthDebug += ' same-user'
           }
         } else if (auth && !auth.linked && auth.error) {
           console.warn('Привязка Telegram не выполнена:', auth.error)
@@ -322,6 +332,11 @@ function keepTelegramSave(): void {
 /** Конфликт сейвов, ожидающий выбора игрока (null — конфликта нет) */
 export function getPendingTelegramConflict(): TelegramConflict | null {
   return pendingTelegramConflict
+}
+
+/** Диагностика входа через Telegram для экрана настроек */
+export function getTelegramAuthDebug(): string {
+  return telegramAuthDebug
 }
 
 /** Сохраняет проигравший сейв в резервную копию (таблица save_backups) */

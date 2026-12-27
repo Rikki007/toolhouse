@@ -11,6 +11,7 @@ import {
   pushSave,
   createTelegramLinkToken,
   isTelegramLinked,
+  getTelegramAuthDebug,
   type CloudSyncInfo,
 } from '../utils/cloudSync.ts'
 import { isTelegramWebApp } from '../utils/telegramWebApp.ts'
@@ -250,18 +251,32 @@ function telegramLinkErrorText(error?: string): string {
 
 /**
  * Блок «Telegram»: кнопка «Открыть в Telegram» с одноразовой ссылкой.
- * Внутри Telegram блок не нужен — там профиль определяется по initData.
+ * Внутри Telegram — статус привязки (и временная диагностика).
  * Показывается только когда в .env заданы username бота и short name Mini App.
  */
 function createTelegramBlock(card: HTMLElement): void {
-  if (isTelegramWebApp()) return
-
   const botUsername = import.meta.env.VITE_TELEGRAM_BOT_USERNAME
   const appName = import.meta.env.VITE_TELEGRAM_APP_NAME
   if (!botUsername || !appName) return
 
   const block = document.createElement('div')
   block.className = 'settings-save-block settings-telegram-block'
+
+  // Внутри Telegram кнопка не нужна — показываем статус и диагностику входа
+  if (isTelegramWebApp()) {
+    const title = document.createElement('span')
+    title.className = 'settings-save-title'
+    title.textContent = 'Telegram'
+
+    const status = document.createElement('span')
+    status.className = 'settings-save-status'
+    status.textContent = getTelegramAuthDebug() || 'Вход через Telegram не выполнялся'
+
+    block.appendChild(title)
+    block.appendChild(status)
+    card.appendChild(block)
+    return
+  }
 
   const title = document.createElement('span')
   title.className = 'settings-save-title'
