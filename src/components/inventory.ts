@@ -11,7 +11,7 @@ import { openStaffTokenPicker } from './staffTokenModal.ts'
 import { assignStaffToShift, getActiveShifts, getShiftSlotAvailability } from '../state/shiftsStore.ts'
 import { getStaffRestRemainingMs } from '../utils/staffRest.ts'
 import { playSound } from '../state/audioManager.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { TOKENS } from '../data/tokens.ts'
 import type { TokenId } from '../types/index.ts'
 import { consumeToken, getTokenSellPrice, sellAllTokens, sellLootboxToken } from '../state/tokenStore.ts'
@@ -175,7 +175,7 @@ function buildStaffUpgrade(staffId: string): InventoryCardUpgrade | undefined {
   if (!staff) return undefined
 
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const progress = getStaffTierProgress(staff, state.staffUpgrades)
   const next = getNextUpgrade(staff, state.staffUpgrades, playerLevel)
 

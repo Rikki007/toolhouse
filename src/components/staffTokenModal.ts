@@ -14,7 +14,7 @@ import {
 } from '../utils/staffUpgrades.ts'
 import type { StarUpgradePreview } from '../utils/staffUpgrades.ts'
 import { MAX_STAFF_TIER, MAX_TIER_LEVEL, STAFF_TIERS } from '../data/staffUpgrades.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { playSound } from '../state/audioManager.ts'
 import { pickerImages, richDriversImages, tierImages } from '../assets/assetLoader.ts'
 
@@ -129,7 +129,7 @@ export function openStaffTokenPicker(
         }
 
         const state = getState()
-        const playerLevel = levelFromXp(state.xpMoney)
+        const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
 
         const list = document.createElement('div')
         list.className = 'staff-token-list'
@@ -198,7 +198,7 @@ export function openStaffTokenPicker(
       /** Карточка сотрудника */
       const renderCard = (staff: Staff): void => {
         const state = getState()
-        const playerLevel = levelFromXp(state.xpMoney)
+        const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
         const progress = getStaffTierProgress(staff, state.staffUpgrades)
         const preview = previewStarUpgrade(staff, state.staffUpgrades, stars, playerLevel)
 

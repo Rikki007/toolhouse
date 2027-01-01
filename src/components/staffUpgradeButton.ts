@@ -8,7 +8,7 @@ import { createCreditIcon } from '../utils/creditIcon.ts'
 import { MAX_STAFF_TIER, MAX_TIER_LEVEL, STAFF_TIERS } from '../data/staffUpgrades.ts'
 import { playSound } from '../state/audioManager.ts'
 import { formatMoney } from '../utils/format.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { tierImages } from '../assets/assetLoader.ts'
 
 /**
@@ -41,7 +41,7 @@ export function createStaffUpgradeButton(
   onUpgraded: () => void
 ): HTMLElement | null {
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const next = getNextUpgrade(staff, state.staffUpgrades, playerLevel)
   if (!next) return null
 
@@ -102,7 +102,7 @@ export function createTokenUpgradeButton(
       staff,
       state.staffUpgrades,
       stars,
-      levelFromXp(state.xpMoney),
+      getUnlockLevel(state.xpMoney, state.endingsSeen),
     )
     if (!preview) return false
 

@@ -9,6 +9,8 @@ import { LEGENDARY_FULL_SET_BONUS, isFullLegendarySetWorn } from './legendarySet
 import { formatMoney } from './format.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from './unlocks.ts'
+import type { EndingCourse } from '../data/skillAnalysis.ts'
 
 /** Базовый пассивный доход: 1 монета в секунду */
 const BASE_PASSIVE_INCOME = 1
@@ -59,6 +61,8 @@ export interface IncomeSources {
   staffDebuffs: StaffDebuffs
   /** Суммарный заработок — из него вычисляется уровень игрока (влияет на число слотов в смене) */
   xpMoney: number
+  /** Открытые концовки: после первой концовки слоты смен максимальны с 1-го уровня */
+  endingsSeen: readonly EndingCourse[]
 }
 
 /** Минимальный срез состояния, из которого считаются источники дохода */
@@ -70,6 +74,7 @@ export interface IncomeStateSlice {
   masterUpgrades: MasterUpgrades
   staffDebuffs: StaffDebuffs
   xpMoney: number
+  endingsSeen: readonly EndingCourse[]
 }
 
 /** Собирает источники дохода из состояния игры */
@@ -82,6 +87,7 @@ export function getIncomeSources(state: IncomeStateSlice): IncomeSources {
     masterUpgrades: state.masterUpgrades,
     staffDebuffs: state.staffDebuffs,
     xpMoney: state.xpMoney,
+    endingsSeen: state.endingsSeen,
   }
 }
 
@@ -275,7 +281,7 @@ function calculateSkillsMultiplier(
  */
 export function calculatePassiveIncome(sources: IncomeSources): number {
   const skillsMultiplier = calculateSkillsMultiplier(sources.skills, sources.branchChoices)
-  const playerLevel = levelFromXp(sources.xpMoney)
+  const playerLevel = getUnlockLevel(sources.xpMoney, sources.endingsSeen)
   const staffIncome = calculateShiftStaffIncome(
     sources.shifts,
     sources.staffUpgrades,
@@ -307,7 +313,7 @@ export function calculatePassiveIncomePreview(
     : sources.branchChoices
 
   const skillsMultiplier = calculateSkillsMultiplier(skills, branchChoices)
-  const playerLevel = levelFromXp(sources.xpMoney)
+  const playerLevel = getUnlockLevel(sources.xpMoney, sources.endingsSeen)
   const staffIncome = calculateShiftStaffIncome(
     sources.shifts,
     sources.staffUpgrades,

@@ -5,6 +5,7 @@ import { playSound } from '../state/audioManager.ts'
 import { STAFF_TIERS } from '../data/staffUpgrades.ts'
 import { tierImages } from '../assets/assetLoader.ts'
 import { COMBINED_TIER_LEVELS } from './equipmentUnlockModal.ts'
+import { hasCompletedFirstEnding } from '../utils/unlocks.ts'
 
 /** Запись о разблокированной лиге */
 interface TierUnlock {
@@ -34,6 +35,8 @@ export function startTierUnlockObserver(container: HTMLElement): () => void {
   const checkUnlocks = (): void => {
     if (showing) return
     const state = getState()
+    // После первой концовки все лиги уже открыты — окно не показываем
+    if (hasCompletedFirstEnding(state.endingsSeen)) return
     const playerLevel = levelFromXp(state.xpMoney)
     const seen = state.tierUnlocksSeen ?? []
 

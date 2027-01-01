@@ -2,7 +2,7 @@ import { getState } from '../state/state.ts'
 import { shiftConfigs } from '../state/shiftsStore.ts'
 import { calculateShiftIncomes } from '../utils/passiveIncome.ts'
 import { formatMoney } from '../utils/format.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 
 /** Цвета секторов диаграммы по ID смены */
 const SHIFT_COLORS: Record<number, string> = {
@@ -122,7 +122,7 @@ export function createShiftIncomeChart(): HTMLElement & { refresh: () => void } 
 
   const render = (): void => {
     const state = getState()
-    const level = levelFromXp(state.xpMoney)
+    const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
 
     const entries = calculateShiftIncomes(
       state.shifts,

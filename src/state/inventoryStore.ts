@@ -4,7 +4,7 @@ import { applyStaffUpgrade } from '../utils/staffUpgrades.ts'
 import { updateStateWithIncome } from './shiftsStore.ts'
 import type { StaffReward, RiggingReward } from '../data/lootBoxRewards.ts'
 import type { StaffUpgrades } from '../types/index.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { pushSave } from '../utils/cloudSync.ts'
 
 /** Определяет слот техники по ID предмета */
@@ -613,7 +613,7 @@ export function upgradeStaff(staffId: string): boolean {
   if (!staff) return false
 
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const applied = applyStaffUpgrade(staff, state.staffUpgrades, playerLevel)
   if (!applied) return false
 

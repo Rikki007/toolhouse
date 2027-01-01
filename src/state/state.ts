@@ -977,6 +977,7 @@ function normalizeState(parsed: Partial<AppState>): AppState {
       masterUpgrades: parsed.masterUpgrades ?? {},
       staffDebuffs: staffDebuffsState,
       xpMoney: parsed.xpMoney ?? 0,
+      endingsSeen: parsed.endingsSeen ?? [],
     })),
     timeToEvent: parsed.timeToEvent ?? Date.now(),
     staffUpgrades: staffUpgradesState,
@@ -1081,6 +1082,7 @@ function loadState(): AppState {
           masterUpgrades: {},
           staffDebuffs: {},
           xpMoney: oldData.money ?? 0,
+          endingsSeen: [],
         })
       ),
       timeToEvent: Date.now(),
@@ -1142,6 +1144,7 @@ function createDefaultState(): AppState {
       masterUpgrades: {},
       staffDebuffs: {},
       xpMoney: 0,
+      endingsSeen: [],
     })),
     timeToEvent: Date.now(),
     staffUpgrades: {},

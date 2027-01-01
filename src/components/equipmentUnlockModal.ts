@@ -5,6 +5,7 @@ import { playSound } from '../state/audioManager.ts'
 import { interfaceIconImages, tierImages } from '../assets/assetLoader.ts'
 import { getEquipmentById } from '../utils/itemLookup.ts'
 import { STAFF_TIERS } from '../data/staffUpgrades.ts'
+import { hasCompletedFirstEnding } from '../utils/unlocks.ts'
 
 /**
  * Комбинированное событие разблокировки: на одном уровне игрока появляются
@@ -43,6 +44,8 @@ export function startEquipmentUnlockObserver(container: HTMLElement): () => void
   const checkUnlocks = (): void => {
     if (showing) return
     const state = getState()
+    // После первой концовки техника и лиги уже открыты — окно не показываем
+    if (hasCompletedFirstEnding(state.endingsSeen)) return
     const playerLevel = levelFromXp(state.xpMoney)
     const seenEquip = state.equipmentUnlocksSeen ?? []
 

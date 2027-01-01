@@ -8,7 +8,7 @@ import { isShiftFullyStaffed } from '../utils/passiveIncome.ts'
 import { interfaceIconImages, coinFrames } from '../assets/assetLoader.ts'
 import { playSound } from '../state/audioManager.ts'
 import { formatMoney } from '../utils/format.ts'
-import { playerLevel } from '../utils/skillProgress.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 
 /**
  * Рендерит кнопку «Смены» в тулбаре
@@ -78,6 +78,14 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
   /** Текущий блок диаграммы дохода — обновляется при изменениях стейта */
   let incomeChart: (HTMLElement & { refresh: () => void }) | null = null
 
+  /** Ссылки на подписи бонуса укомплектованности активных смен — обновляются на месте */
+  let staffingBonusRefs: Array<{
+    id: number
+    key: keyof ReturnType<typeof getState>['shifts']
+    footer: HTMLElement
+    bonus: HTMLElement
+  }> = []
+
   const shifts = [
     { id: 1, key: 'first' as const, label: '1-я смена' },
     { id: 2, key: 'second' as const, label: '2-я смена' },
@@ -92,6 +100,7 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
    */
   const renderBody = (): void => {
     modalBody.replaceChildren()
+    staffingBonusRefs = []
 
     // Аналитика дохода по купленным сменам (круговая диаграмма)
     const chart = createShiftIncomeChart()
@@ -106,7 +115,7 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
       const isActive = shift.isActive
       const isNext = !isActive && isPreviousShiftActive(shiftInfo.id)
       // Смена открывается для покупки только с определённого уровня игрока
-      const levelOk = !config || playerLevel(state) >= config.requiredLevel
+      const levelOk = !config || getUnlockLevel(state.xpMoney, state.endingsSeen) >= config.requiredLevel
 
       const item = document.createElement('div')
       item.className = 'shifts-modal-item'
@@ -151,15 +160,18 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
         mult.textContent = `Множитель дохода: ×${multiplier}`
         itemFooter.appendChild(mult)
 
-        // Бонус за полную укомплектованность смены
-        if (isShiftFullyStaffed(shift, playerLevel(state), shiftInfo.id)) {
+        // Бонус за полную укомплектованность смены: рендерим всегда, а видимость
+        // переключает updateStaffingBonuses при изменениях стейта
+        const bonus = document.createElement('span')
+        bonus.className = 'shifts-modal-item-bonus'
+        bonus.textContent = 'Активен бонус укомплектованности'
+        bonus.hidden = !isShiftFullyStaffed(shift, getUnlockLevel(state.xpMoney, state.endingsSeen), shiftInfo.id)
+        itemFooter.appendChild(bonus)
+        if (!bonus.hidden) {
           // Множитель и бонус stack'ом друг под другом
           itemFooter.classList.add('shifts-modal-item-footer-stacked')
-          const bonus = document.createElement('span')
-          bonus.className = 'shifts-modal-item-bonus'
-          bonus.textContent = 'Активен бонус укомплектованности'
-          itemFooter.appendChild(bonus)
         }
+        staffingBonusRefs.push({ id: shiftInfo.id, key: shiftInfo.key, footer: itemFooter, bonus })
       } else if (isNext && config) {
         // Следующая смена — можно купить
         const price = document.createElement('span')
@@ -236,11 +248,30 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
 
   renderBody()
 
-  // Подписка на изменения стейта — обновляем disabled кнопок при изменении денег
-  // и пересчитываем диаграмму дохода (прокачка, техника, снаряжение)
+  /**
+   * Переключает подпись бонуса укомплектованности на месте: при удалении или найме
+   * сотрудника, а также при расширении смен (рост уровня) состав слотов меняется,
+   * поэтому бонус должен появляться и исчезать без перерисовки всего окна.
+   */
+  const updateStaffingBonuses = (): void => {
+    const state = getState()
+    const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
+    for (const ref of staffingBonusRefs) {
+      const shift = state.shifts[ref.key]
+      const fullyStaffed = shift.isActive
+        && isShiftFullyStaffed(shift, level, ref.id)
+      ref.bonus.hidden = !fullyStaffed
+      ref.footer.classList.toggle('shifts-modal-item-footer-stacked', fullyStaffed)
+    }
+  }
+
+  // Подписка на изменения стейта — обновляем disabled кнопок при изменении денег,
+  // пересчитываем диаграмму дохода (прокачка, техника, снаряжение)
+  // и бонус укомплектованности смен
   const unsubscribe = subscribe(() => {
     updateBuyButtonsAvailability(modalBody)
     incomeChart?.refresh()
+    updateStaffingBonuses()
   })
 
   // Добавляем cleanup-функцию к HTMLElement
@@ -253,7 +284,7 @@ export function renderShiftsModal(onClose: () => void, container?: HTMLElement):
 /** Обновляет доступность всех кнопок покупки в зависимости от денег и уровня */
 function updateBuyButtonsAvailability(root: ParentNode = document): void {
   const state = getState()
-  const level = playerLevel(state)
+  const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const buttons = root.querySelectorAll<HTMLButtonElement>('.shifts-modal-buy-btn')
   for (const btn of buttons) {
     const cost = Number(btn.dataset.cost ?? 0)

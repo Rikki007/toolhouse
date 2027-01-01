@@ -2,9 +2,8 @@ import type { ShiftConfig, ShiftsState, ShiftStaff } from '../types/index.ts'
 import type { AppState } from './state.ts'
 import { getState, updateState, SHIFT_CONFIGS } from './state.ts'
 import { calculatePassiveIncome, calculateShiftsMultiplier, getIncomeSources } from '../utils/passiveIncome.ts'
-import { playerLevel as getPlayerLevel } from '../utils/skillProgress.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { isStaffResting } from '../utils/staffRest.ts'
 import { pushSave } from '../utils/cloudSync.ts'
 
@@ -28,6 +27,7 @@ export function updateStateWithIncome(changes: Partial<AppState>): void {
       masterUpgrades: changes.masterUpgrades ?? state.masterUpgrades,
       staffDebuffs: changes.staffDebuffs ?? state.staffDebuffs,
       xpMoney: changes.xpMoney ?? state.xpMoney,
+      endingsSeen: changes.endingsSeen ?? state.endingsSeen,
     })),
   })
 }
@@ -76,7 +76,7 @@ export function buyShift(shiftId: number): { success: boolean; error?: string } 
   }
 
   // Проверяем уровень игрока: смена открывается для покупки только с нужного уровня
-  const level = getPlayerLevel(state)
+  const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
   if (level < config.requiredLevel) {
     return { success: false, error: `Нужен ${config.requiredLevel}-й уровень (сейчас ${level})` }
   }
@@ -310,7 +310,7 @@ export function getActiveShifts(): Array<{ id: number; label: string }> {
  */
 export function getShiftSlotAvailability(role: 'forklift' | 'picker'): Array<{ shiftId: number; availableSlots: number }> {
   const state = getState()
-  const level = levelFromXp(state.xpMoney)
+  const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const personnelKey = role === 'forklift' ? 'reachTruckDrivers' : 'pickers'
 
   const shifts: Array<{ shiftId: number; key: keyof ShiftsState }> = [
@@ -356,7 +356,7 @@ export function assignStaffToShift(
   const currentArray = [...shift.personnel[personnelKey]]
   
   // Проверяем, есть ли свободные слоты
-  const level = getPlayerLevel(state)
+  const level = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const maxSlots = getMaxSlotsForShift(level, role, shiftId)
   if (currentArray.length >= maxSlots) {
     return false

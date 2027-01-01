@@ -16,7 +16,7 @@ import { MASTER_UPGRADE_LEVELS } from '../data/masterUpgrades.ts'
 import { MAX_TIER_LEVEL } from '../data/staffUpgrades.ts'
 import { formatMoney } from './format.ts'
 import { createCreditIcon } from './creditIcon.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from './unlocks.ts'
 import { getMaxSlotsForShift } from '../data/shiftSlots.ts'
 import { calculateStaffKpi, formatPassiveIncome, getTechniqueMultiplier } from './passiveIncome.ts'
 
@@ -38,7 +38,7 @@ function createSlotsArray(base: number, role: 'forklift' | 'picker'): PersonnelS
  */
 export function getForkliftSlots(shiftId: number): PersonnelSlot[] {
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   return createSlotsArray(getMaxSlotsForShift(playerLevel, 'forklift', shiftId), 'forklift')
 }
 
@@ -48,7 +48,7 @@ export function getForkliftSlots(shiftId: number): PersonnelSlot[] {
  */
 export function getAssemblerSlots(shiftId: number): PersonnelSlot[] {
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   return createSlotsArray(getMaxSlotsForShift(playerLevel, 'picker', shiftId), 'picker')
 }
 
@@ -1077,7 +1077,7 @@ export function updateStaffDetailUI(
   if (!staff) return
 
   const state = getState()
-  const playerLevel = levelFromXp(state.xpMoney)
+  const playerLevel = getUnlockLevel(state.xpMoney, state.endingsSeen)
   const progress = getStaffTierProgress(staff, state.staffUpgrades)
 
   // Звёзды скорости (уровень внутри тира)

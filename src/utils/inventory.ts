@@ -7,7 +7,7 @@ import { getStaffById } from './itemLookup.ts'
 import { getStaffTierProgress, getNextUpgrade, getStaffTierImageKey, getTierNameByNumber } from './staffUpgrades.ts'
 import { MAX_STAFF_TIER, MAX_TIER_LEVEL, STAFF_TIERS } from '../data/staffUpgrades.ts'
 import { getState } from '../state/state.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from './unlocks.ts'
 
 // ===== Утилиты миграции =====
 
@@ -194,7 +194,7 @@ function refreshStaffCard(card: HTMLElement, staffId: string): void {
   if (!rawStaff) return
 
   const progress = getStaffTierProgress(rawStaff, state.staffUpgrades)
-  const next = getNextUpgrade(rawStaff, state.staffUpgrades, levelFromXp(state.xpMoney))
+  const next = getNextUpgrade(rawStaff, state.staffUpgrades, getUnlockLevel(state.xpMoney, state.endingsSeen))
   const cost = next?.cost ?? 0
   const affordable = state.money >= cost
 

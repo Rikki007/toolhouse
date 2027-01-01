@@ -3,7 +3,7 @@ import { updateStateWithIncome } from './shiftsStore.ts'
 import { recordTokenUsed } from './statsStore.ts'
 import { getTokenConfig } from '../utils/tokenLookup.ts'
 import { applyStarUpgrade, getUpgradeableStaff } from '../utils/staffUpgrades.ts'
-import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import type { TokenConfig, TokenId } from '../types/index.ts'
 
 /**
@@ -150,7 +150,7 @@ export function applyLevelUpTokenToStaff(
     staff,
     state.staffUpgrades,
     stars,
-    levelFromXp(state.xpMoney),
+    getUnlockLevel(state.xpMoney, state.endingsSeen),
   )
   if (!applied) return null
 

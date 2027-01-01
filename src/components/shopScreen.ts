@@ -11,6 +11,7 @@ import { addItemToShop, isItemPurchased } from '../state/inventoryStore.ts'
 import { getEquipmentById, getStaffById, getRiggingById } from '../utils/itemLookup.ts'
 import { playSound } from '../state/audioManager.ts'
 import { levelFromXp } from '../data/playerLevels.ts'
+import { getUnlockLevel } from '../utils/unlocks.ts'
 import { pushSave } from '../utils/cloudSync.ts'
 
 type ShopCategoryId = 'orderPickers' | 'reachTrucks' | 'pickers' | 'reachTruckDrivers' | 'rigging'
@@ -293,6 +294,7 @@ function openCategory(categoryId: ShopCategoryId, container: HTMLElement): void 
 
   // Преобразуем ID в полные объекты
   const playerLevel = levelFromXp(getState().xpMoney)
+  const unlockLevel = getUnlockLevel(getState().xpMoney, getState().endingsSeen)
 
   let items: Array<Equipment | Staff | Rigging> = []
   if (categoryId === 'pickers' || categoryId === 'reachTruckDrivers') {
@@ -315,7 +317,7 @@ function openCategory(categoryId: ShopCategoryId, container: HTMLElement): void 
     items = idList
       .map(id => getEquipmentById(id))
       .filter((item): item is NonNullable<typeof item> => item !== undefined)
-      .filter(item => !item.unlockLevel || playerLevel >= item.unlockLevel)
+      .filter(item => !item.unlockLevel || unlockLevel >= item.unlockLevel)
       // Слабые предметы пропадают из магазина с определённого уровня игрока
       .filter(item => !item.removeLevel || playerLevel < item.removeLevel)
   }

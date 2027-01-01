@@ -4,6 +4,7 @@ import { levelFromXp } from '../data/playerLevels.ts'
 import { playSound } from '../state/audioManager.ts'
 import { interfaceIconImages } from '../assets/assetLoader.ts'
 import { BASE_FORKLIFT_SLOTS, BASE_PICKER_SLOTS, SHIFT_EXPANSION_LEVELS } from '../data/shiftSlots.ts'
+import { hasCompletedFirstEnding } from '../utils/unlocks.ts'
 
 /** Запись о расширении смены */
 interface ShiftExpansion {
@@ -33,6 +34,8 @@ export function startShiftExpansionObserver(container: HTMLElement): () => void 
   const checkExpansions = (): void => {
     if (showing) return
     const state = getState()
+    // После первой концовки смены уже максимально расширены — окно не показываем
+    if (hasCompletedFirstEnding(state.endingsSeen)) return
     const playerLevel = levelFromXp(state.xpMoney)
     const seen = state.shiftExpansionSeen ?? []
 
