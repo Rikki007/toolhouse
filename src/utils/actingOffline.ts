@@ -11,6 +11,7 @@ import {
   ACTING_TOKEN_DISTRIBUTION,
   ACTING_TOKEN_FREQUENCY_BASE,
   ACTING_TOKEN_FREQUENCY_MAX,
+  ACTING_ROYAL_TOKEN_CHANCE,
 } from '../data/actingManager.ts'
 import type { ActingTokenColor, ActingTokenKind, TokenId } from '../types/index.ts'
 
@@ -97,6 +98,7 @@ function pickTokenColor(
  * Розыгрыш жетонов за оффлайн.
  * Каждый розыгрыш с вероятностью `chance` даёт жетон, цвет выбирается
  * по распределению `distribution`. Тип жетона случаен (1/3).
+ * С шансом `ACTING_ROYAL_TOKEN_CHANCE` вместо обычного жетона выпадает королевский.
  * @param draws — сколько розыгрышей произошло
  * @param chance — вероятность выпадения жетона при розыгрыше, %
  * @param distribution — распределение цветов, %
@@ -114,6 +116,11 @@ export function rollActingTokens(
   for (let i = 0; i < draws; i++) {
     // Розыгрыш: выпал ли жетон
     if (random() * 100 >= chance) continue
+    // Редкий шанс: вместо обычного жетона выпадает королевский
+    if (random() * 100 < ACTING_ROYAL_TOKEN_CHANCE) {
+      tokens.push('royalToken')
+      continue
+    }
     const color = pickTokenColor(distribution, random())
     const kind = TOKEN_KINDS[Math.floor(random() * TOKEN_KINDS.length)] ?? 'lootbox'
     tokens.push(TOKEN_IDS[kind][color])
